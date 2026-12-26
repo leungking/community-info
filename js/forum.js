@@ -140,8 +140,8 @@
   }
   var CSS = '.ci-bar{position:relative;overflow:hidden;z-index:90}' +
     '.ci-bar.ci-sticky{position:fixed;left:0;right:0;top:52px;z-index:1002}' +
-    '.ci-spacer{height:36px}html.ci-has-bar body{padding-top:36px}body:has(#app.drawerOpen) .ci-bar{display:none}html.ci-has-bar body:has(#app.drawerOpen){padding-top:0}' +
-    '@media (max-width:767px){.ci-bar{height:32px;line-height:32px;font-size:13px}.ci-bar.ci-sticky{top:46px}.ci-spacer{height:32px}html.ci-has-bar body{padding-top:32px}}' +
+    '.ci-bar{box-sizing:border-box}html.ci-has-bar .App{padding-top:calc(var(--header-height) + 36px)}body:has(#app.drawerOpen) .ci-bar{display:none}html.ci-has-bar .App.drawerOpen{padding-top:var(--header-height)}' +
+    '@media (max-width:767px){.ci-bar{height:32px;line-height:32px;font-size:13px}.ci-bar.ci-sticky{top:46px}html.ci-has-bar .App{padding-top:calc(var(--header-height-phone) + 32px)}html.ci-has-bar .App.drawerOpen{padding-top:var(--header-height-phone)}}' +
     '.ci-bar{background:var(--body-bg,#fff);border-bottom:1px solid rgba(128,128,128,.25);font-size:14px;line-height:36px;height:36px;cursor:pointer}' +
     '.ci-bar{display:flex;align-items:stretch}' +
     '.ci-label{flex:0 0 auto;padding:0 12px;font-weight:600;border-right:1px solid rgba(128,128,128,.25);background:var(--body-bg,#fff);z-index:2}' +
