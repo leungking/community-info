@@ -238,7 +238,8 @@ class InfoController implements RequestHandlerInterface
         if ($place !== '') array_unshift($kw, $place);
         $kw = array_merge($kw, ['住房公积金','物业','维修资金','保障性住房','人才住房','房地产','房屋租赁','装修','房贷']);
         $housingKeep = '/'.implode('|', array_map(fn ($k) => preg_quote($k, '/'), $kw)).'/u';
-        $result = $this->cachedJson('feeds5-'.sha1($housingKeep), 21600, function () use ($housingKeep, $place) {
+        $noticeDays = max(1, min(365, (int) $this->get('marquee_notice_days', '30')));
+        $result = $this->cachedJson('feeds6-'.$noticeDays.'-'.sha1($housingKeep), 21600, function () use ($housingKeep, $place, $noticeDays) {
             $defs = [
                 ['source' => '深圳市卫生健康委员会', 'label' => '卫健委', 'url' => 'http://wjw.sz.gov.cn/xxgk/tzgg/',
                     'keep' => '/健康|流感|疫苗|水质|蚊|登革热|积分|护理|游泳|餐饮具|抽检/u', 'drop' => '/考试|送达/u', 'max' => 5],
@@ -280,7 +281,7 @@ class InfoController implements RequestHandlerInterface
                         }
                     }
                     if (!empty($d['max_age']) && ($date === '' || strtotime($date) < time() - $d['max_age'] * 86400)) continue;
-                    $recent = $date !== '' && strtotime($date) > time() - 7 * 86400;
+                    $recent = $date !== '' && strtotime($date) > time() - $noticeDays * 86400;
                     $items[] = ['title' => $title, 'url' => $m[1][0], 'date' => $date, 'recent' => $recent];
                     if (count($items) >= $d['max']) break;
                 }

@@ -18,6 +18,7 @@ return [
         ->default('leungking-community-info.clothing_enabled', '1')
         ->default('leungking-community-info.clothing_thresholds', '0,5,10,15,20,25,28')
         ->default('leungking-community-info.speed', '60')
+        ->default('leungking-community-info.marquee_notice_days', '30')
         ->default('leungking-community-info.place_name', '')
         ->default('leungking-community-info.lat', '22.784044')
         ->default('leungking-community-info.lng', '113.819958')
