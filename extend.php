@@ -32,6 +32,7 @@ return [
         ->default('leungking-community-info.gjj_url', 'https://zjj.sz.gov.cn/ztfw/zfgjj/')
         ->default('leungking-community-info.housing_keywords', '公积金,房贷,物业,装修,维修资金,房屋租赁')
         ->default('leungking-community-info.education_url', 'https://www.baoan.gov.cn/jyj/')
+        ->default('leungking-community-info.education_bureau_url', 'https://szeb.sz.gov.cn/')
         ->default('leungking-community-info.traffic_url', 'https://ga.sz.gov.cn/')
         ->default('leungking-community-info.metro_url', 'https://www.szmc.net/')
         ->serializeToForum('infoMarqueeEnabled', 'leungking-community-info.marquee_enabled')

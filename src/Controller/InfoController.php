@@ -47,6 +47,7 @@ class InfoController implements RequestHandlerInterface
                 'housing' => $this->get('housing_url'),
                 'gjj' => $this->get('gjj_url'),
                 'education' => $this->get('education_url'),
+                'education_bureau' => $this->get('education_bureau_url'),
                 'traffic' => $this->get('traffic_url'),
                 'metro' => $this->get('metro_url'),
             ],
@@ -236,7 +237,7 @@ class InfoController implements RequestHandlerInterface
         $place = trim($this->get('place_name'));
         if ($place !== '') array_unshift($kw, $place);
         $housingKeep = '/'.implode('|', array_map(fn ($k) => preg_quote($k, '/'), $kw)).'/u';
-        $result = $this->cachedJson('feeds3-'.sha1($housingKeep), 21600, function () use ($housingKeep, $place) {
+        $result = $this->cachedJson('feeds4-'.sha1($housingKeep), 21600, function () use ($housingKeep, $place) {
             $defs = [
                 ['source' => '深圳市卫生健康委员会', 'label' => '卫健委', 'url' => 'http://wjw.sz.gov.cn/xxgk/tzgg/',
                     'keep' => '/健康|流感|疫苗|水质|蚊|登革热|积分|护理|游泳|餐饮具|抽检/u', 'drop' => '/考试|送达/u', 'max' => 5],
@@ -248,31 +249,36 @@ class InfoController implements RequestHandlerInterface
                     'keep' => '/医保|社保|参保|缴费|生育/u', 'drop' => '/送达|调查|普法|倡议|提醒函/u', 'max' => 4],
                 ['source' => '深圳市人力资源和社会保障局', 'label' => '人社局', 'url' => 'http://hrss.sz.gov.cn/tzgg/',
                     'keep' => '/社保|缴费|基数|养老|失业|工伤保险/u', 'drop' => '/送达|追回|保证金/u', 'max' => 4],
+                ['source' => '深圳市教育局', 'label' => '教育局', 'url' => 'http://szeb.sz.gov.cn/home/xxgk/flzy/wjtz/',
+                    'keep' => '/入学|招生|学位|幼儿园|义务教育|学区|随迁子女/u', 'drop' => '/采购|招标|送达|终止办学|年检/u', 'max' => 4, 'max_age' => 180],
             ];
             $groups = [];
             foreach ($defs as $d) {
                 $body = $this->httpBody($d['url'], $d['url']);
                 if (!$body) continue;
-                preg_match_all('/href="(https?:\/\/[^"]*post_[0-9]+\.html)"[^>]*title="([^"]{6,120})"/u', $body, $mm, PREG_SET_ORDER);
+                preg_match_all('/href="(https?:\/\/[^"]*post_[0-9]+\.html)"(?:[^>]*title="([^"]{6,120})")?[^>]*>([^<]{0,120})/u', $body, $mm, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
                 preg_match_all('/(20[0-9]{2}-[0-9]{2}-[0-9]{2})/', $body, $dm);
                 $dates = $dm[1] ?? [];
                 $items = []; $seen = [];
                 foreach ($mm as $i => $m) {
-                    $title = html_entity_decode(trim($m[2]), ENT_QUOTES, 'UTF-8');
+                    $title = html_entity_decode(trim(($m[2][0] ?? '') !== '' ? $m[2][0] : ($m[3][0] ?? '')), ENT_QUOTES, 'UTF-8');
+                    if (mb_strlen($title) < 6) continue;
                     if (isset($seen[$title])) continue;
                     $seen[$title] = true;
                     $placeHit = $place !== '' && str_contains($title, $place);
                     if (!$placeHit && (!preg_match($d['keep'], $title) || preg_match($d['drop'], $title))) continue;
-                    $date = $dates[$i] ?? '';
+                    $date = '';
+                    if (preg_match('/(20[0-9]{2}-[0-9]{2}-[0-9]{2})/', substr($body, $m[0][1], 400), $nd)) $date = $nd[1];
+                    if ($date === '') $date = $dates[$i] ?? '';
                     if ($date === '' || !empty($d['max_age'])) {
-                        $pb = $this->httpBody($m[1], $d['url']);
+                        $pb = $this->httpBody($m[1][0], $d['url']);
                         if ($pb && preg_match('/(20[0-9]{2})[-\/]([0-9]{1,2})[-\/]([0-9]{1,2})/', $pb, $pm)) {
                             $date = $pm[1].'-'.str_pad($pm[2], 2, '0', STR_PAD_LEFT).'-'.str_pad($pm[3], 2, '0', STR_PAD_LEFT);
                         }
                     }
                     if (!empty($d['max_age']) && ($date === '' || strtotime($date) < time() - $d['max_age'] * 86400)) continue;
                     $recent = $date !== '' && strtotime($date) > time() - 7 * 86400;
-                    $items[] = ['title' => $title, 'url' => $m[1], 'date' => $date, 'recent' => $recent];
+                    $items[] = ['title' => $title, 'url' => $m[1][0], 'date' => $date, 'recent' => $recent];
                     if (count($items) >= $d['max']) break;
                 }
                 if ($items) $groups[] = ['source' => $d['source'], 'label' => $d['label'], 'items' => $items];

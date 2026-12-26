@@ -221,7 +221,13 @@
             (d.wind_max != null ? ' · 最大风 ' + esc(windLevel(d.wind_max)) : '') + '</div>';
         });
         if (clothingAdvice(j)) html += '<div>' + esc(clothingAdvice(j)) + '</div>';
-        html += '<div class="ci-note">数据来源：' + esc(w.source || '') + (w.updated ? ' · 更新：' + esc(String(w.updated).replace('T', ' ')) : '') + '</div></div>';
+        if (j.air && j.air.pm25 != null) {
+          html += '<div>PM2.5 ' + Math.round(j.air.pm25) + ' μg/m³ ' + esc(pmLevel(j.air.pm25)) +
+            (j.air.pm10 != null ? ' · PM10 ' + Math.round(j.air.pm10) + ' μg/m³' : '') +
+            (j.air.us_aqi != null ? ' · AQI ' + Math.round(j.air.us_aqi) : '') + '</div>';
+        }
+        html += '<div class="ci-note">数据来源：' + esc(w.source || '') + (w.updated ? ' · 更新：' + esc(String(w.updated).replace('T', ' ')) : '') + '</div>' +
+          (links0.weather ? '<div class="ci-links"><a href="' + esc(links0.weather) + '" target="_blank" rel="noopener">气象预警</a></div>' : '') + '</div>';
       }
       var warnings = j.warnings || [];
       if (warnings.length) {
@@ -230,13 +236,6 @@
           return '<div>' + (w.url ? '<a href="' + esc(w.url) + '" target="_blank" rel="noopener">' + t + '</a>' : t) +
             '<div class="ci-note">' + esc(w.source || '') + (w.time ? ' · ' + esc(w.time) : '') + '</div></div>';
         }).join('') + '</div>';
-      }
-      if (j.air && j.air.pm25 != null) {
-        html += '<div class="ci-card">' +
-          '<div class="ci-big">PM2.5 ' + Math.round(j.air.pm25) + ' μg/m³ ' + esc(pmLevel(j.air.pm25)) + '</div>' +
-          '<div>' + (j.air.pm10 != null ? 'PM10 ' + Math.round(j.air.pm10) + ' μg/m³' : '') +
-          (j.air.us_aqi != null ? ' · AQI ' + Math.round(j.air.us_aqi) : '') + '</div>' +
-          '<div class="ci-note">数据来源：' + esc(j.air.source || '') + (j.air.updated ? ' · 更新：' + esc(j.air.updated) : '') + '</div></div>';
       }
       if (j.rates && (j.rates.lpr || j.rates.gjj)) {
         html += '<div class="ci-card"><h3>房贷利率</h3>';
@@ -248,11 +247,16 @@
         html += '<div class="ci-links"><a href="/mortgage">房贷计算器</a>' +
           (links0.gjj ? '<a href="' + esc(links0.gjj) + '" target="_blank" rel="noopener">住房公积金</a>' : '') + '</div></div>';
       }
+      var feedLink = { '卫健委': [links0.health, '深圳卫健委'], '住建局': [links0.housing, '深圳住建局'] };
+      var eduFeed = null;
       (j.feeds || []).forEach(function (g) {
+        if (g.label === '教育局') { eduFeed = g; return; }
         html += '<div class="ci-card"><h3>' + esc(g.source) + '</h3>' + (g.items || []).map(function (it) {
           return '<div><a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
             (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>';
-        }).join('') + '</div>';
+        }).join('') +
+          (feedLink[g.label] && feedLink[g.label][0] ? '<div class="ci-links"><a href="' + esc(feedLink[g.label][0]) + '" target="_blank" rel="noopener">' + feedLink[g.label][1] + '</a></div>' : '') +
+          '</div>';
       });
       var notices = j.notices || [];
       html += '<div class="ci-card"><h3>停水 / 停电 / 燃气 / 预警</h3>';
@@ -269,16 +273,21 @@
         (links.water ? '<a href="' + esc(links.water) + '" target="_blank" rel="noopener">停水查询</a>' : '') +
         (links.power ? '<a href="' + esc(links.power) + '" target="_blank" rel="noopener">停电查询</a>' : '') +
         (links.gas ? '<a href="' + esc(links.gas) + '" target="_blank" rel="noopener">停气查询</a>' : '') +
-        (links.weather ? '<a href="' + esc(links.weather) + '" target="_blank" rel="noopener">气象预警</a>' : '') +
         '</div></div>';
-      html += '<div class="ci-card"><h3>出行 / 入学</h3>' +
+      html += '<div class="ci-card"><h3>出行</h3>' +
         '<div>' + (j.restriction && j.restriction.workday ? '今日外地车牌限行 7:00-9:00、17:30-19:30（法定节假日除外）' : '今日外地车牌不限行') + '</div>' +
         '<div class="ci-links">' +
         (links.traffic ? '<a href="' + esc(links.traffic) + '" target="_blank" rel="noopener">深圳交警</a>' : '') +
         (links.metro ? '<a href="' + esc(links.metro) + '" target="_blank" rel="noopener">深圳地铁</a>' : '') +
+        '</div></div>';
+      html += '<div class="ci-card"><h3>入学教育</h3>' +
+        (eduFeed ? (eduFeed.items || []).map(function (it) {
+          return '<div><a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
+            (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>';
+        }).join('') : '') +
+        '<div class="ci-links">' +
         (links.education ? '<a href="' + esc(links.education) + '" target="_blank" rel="noopener">宝安教育入学</a>' : '') +
-        (links.health ? '<a href="' + esc(links.health) + '" target="_blank" rel="noopener">深圳卫健委</a>' : '') +
-        (links.housing ? '<a href="' + esc(links.housing) + '" target="_blank" rel="noopener">深圳住建局</a>' : '') +
+        (links.education_bureau ? '<a href="' + esc(links.education_bureau) + '" target="_blank" rel="noopener">深圳教育局</a>' : '') +
         '</div></div>';
       body.innerHTML = html;
     }).catch(function () {
