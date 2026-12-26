@@ -6,6 +6,7 @@
     };
     app.registry.for('leungking-community-info')
       .registerSetting(S('marquee_enabled', 'bool', '开启顶部跑马灯', '全站顶部滚动：日期农历北京时间、天气、便民通知。点击进便民信息页。'))
+      .registerSetting(S('marquee_sticky', 'bool', '跑马灯顶部固定', '滚动时常驻导航下方。'))
       .registerSetting(S('weather_enabled', 'bool', '开启天气', 'Open-Meteo 实时+今天+明天，按下方坐标。'))
       .registerSetting(S('notices_enabled', 'bool', '开启便民通知', '下方人工录入的停水/停电/燃气/预警，过期自动消失。'))
       .registerSetting(S('warnings_enabled', 'bool', '开启预警', '台风（距离）、深圳气象预警、周边地震。无则不显示。'))

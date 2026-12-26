@@ -8,6 +8,7 @@ return [
         ->get('/hooey/info', 'hooey.info.data', InfoController::class),
     (new Extend\Settings())
         ->default('leungking-community-info.marquee_enabled', '1')
+        ->default('leungking-community-info.marquee_sticky', '1')
         ->default('leungking-community-info.weather_enabled', '1')
         ->default('leungking-community-info.notices_enabled', '1')
         ->default('leungking-community-info.warnings_enabled', '1')
@@ -34,6 +35,7 @@ return [
         ->default('leungking-community-info.traffic_url', 'https://ga.sz.gov.cn/')
         ->default('leungking-community-info.metro_url', 'https://www.szmc.net/')
         ->serializeToForum('infoMarqueeEnabled', 'leungking-community-info.marquee_enabled')
+        ->serializeToForum('infoMarqueeSticky', 'leungking-community-info.marquee_sticky')
         ->serializeToForum('infoSpeed', 'leungking-community-info.speed')
         ->serializeToForum('infoPlaceName', 'leungking-community-info.place_name')
         ->serializeToForum('infoClothingEnabled', 'leungking-community-info.clothing_enabled')
