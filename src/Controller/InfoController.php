@@ -255,6 +255,12 @@ class InfoController implements RequestHandlerInterface
                     $seen[$title] = true;
                     if (!preg_match($d['keep'], $title) || preg_match($d['drop'], $title)) continue;
                     $date = $dates[$i] ?? '';
+                    if ($date === '') {
+                        $pb = $this->httpBody($m[1], $d['url']);
+                        if ($pb && preg_match('/(20[0-9]{2})[-\/]([0-9]{1,2})[-\/]([0-9]{1,2})/', $pb, $pm)) {
+                            $date = $pm[1].'-'.str_pad($pm[2], 2, '0', STR_PAD_LEFT).'-'.str_pad($pm[3], 2, '0', STR_PAD_LEFT);
+                        }
+                    }
                     $recent = $date !== '' && strtotime($date) > time() - 7 * 86400;
                     $items[] = ['title' => $title, 'url' => $m[1], 'date' => $date, 'recent' => $recent];
                     if (count($items) >= $d['max']) break;

@@ -12,6 +12,8 @@
       .registerSetting(S('air_enabled', 'bool', '开启空气质量', 'PM2.5/PM10/AQI，按坐标。'))
       .registerSetting(S('rates_enabled', 'bool', '开启房贷利率', 'LPR + 公积金贷款利率，自动更新。'))
       .registerSetting(S('feeds_enabled', 'bool', '开启官方通知', '卫健委/住建局/医保局/人社局最新通知，近7天进跑马灯。'))
+      .registerSetting(S('clothing_enabled', 'bool', '开启穿衣建议', '按室外体感温度分档，跑马灯与便民页天气卡显示。'))
+      .registerSetting(S('clothing_thresholds', 'text', '穿衣分档阈值（℃）', '7个逗号分隔：羽绒+帽围/羽绒/厚外套/外套/薄外套/长袖/短袖/短袖防晒。默认 0,5,10,15,20,25,28'))
       .registerSetting(S('speed', 'number', '跑马灯速度（像素/秒）', '默认 60，越大越快。'))
       .registerSetting(S('place_name', 'text', '地点名称', '天气前显示，如小区名。'))
       .registerSetting(S('lat', 'text', '纬度', 'WGS84，如 22.784044。'))

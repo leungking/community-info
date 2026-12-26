@@ -14,6 +14,8 @@ return [
         ->default('leungking-community-info.air_enabled', '1')
         ->default('leungking-community-info.rates_enabled', '1')
         ->default('leungking-community-info.feeds_enabled', '1')
+        ->default('leungking-community-info.clothing_enabled', '1')
+        ->default('leungking-community-info.clothing_thresholds', '0,5,10,15,20,25,28')
         ->default('leungking-community-info.speed', '60')
         ->default('leungking-community-info.place_name', '')
         ->default('leungking-community-info.lat', '22.784044')
@@ -32,6 +34,8 @@ return [
         ->default('leungking-community-info.metro_url', 'https://www.szmc.net/')
         ->serializeToForum('infoMarqueeEnabled', 'leungking-community-info.marquee_enabled')
         ->serializeToForum('infoSpeed', 'leungking-community-info.speed')
-        ->serializeToForum('infoPlaceName', 'leungking-community-info.place_name'),
+        ->serializeToForum('infoPlaceName', 'leungking-community-info.place_name')
+        ->serializeToForum('infoClothingEnabled', 'leungking-community-info.clothing_enabled')
+        ->serializeToForum('infoClothingThresholds', 'leungking-community-info.clothing_thresholds'),
     (new Extend\Locales(__DIR__.'/locale')),
 ];

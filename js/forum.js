@@ -92,6 +92,17 @@
     if (v <= 35) return '优'; if (v <= 75) return '良'; if (v <= 115) return '轻度污染';
     if (v <= 150) return '中度污染'; if (v <= 250) return '重度污染'; return '严重污染';
   }
+  function clothingAdvice(j) {
+    if (String(attr('infoClothingEnabled')) === '0') return '';
+    var c = j.weather && j.weather.current;
+    if (!c || c.feels == null) return '';
+    var th = String(attr('infoClothingThresholds') || '0,5,10,15,20,25,28').split(',').map(Number);
+    if (th.length !== 7 || th.some(isNaN)) th = [0, 5, 10, 15, 20, 25, 28];
+    var bands = ['羽绒服+帽子围巾', '羽绒服', '厚外套', '外套+长裤', '薄外套', '长袖', '短袖', '短袖透气+防晒'];
+    var i = 0; while (i < 7 && c.feels >= th[i]) i++;
+    var rain = c.precip > 0 || ((j.weather.daily || [])[0] && j.weather.daily[0].rain_prob >= 40);
+    return '室外体感 ' + num(c.feels, '℃') + ' · 穿衣：' + bands[i] + (rain ? ' · 带伞' : '');
+  }
   function extraItems(j) {
     var items = [];
     if (j.air && j.air.pm25 != null) items.push('空气 PM2.5 ' + Math.round(j.air.pm25) + ' ' + pmLevel(j.air.pm25));
@@ -146,7 +157,7 @@
       var track = document.getElementById('ci-track');
       if (!track) return;
       var segs = ['<span class="ci-seg" data-ci-clock>' + esc(dateText()) + '</span>'];
-      weatherItems(j).concat(extraItems(j)).concat(warningItems(j)).concat(noticeItems(j)).forEach(function (t) {
+      weatherItems(j).concat(clothingAdvice(j) ? [clothingAdvice(j)] : []).concat(extraItems(j)).concat(warningItems(j)).concat(noticeItems(j)).forEach(function (t) {
         segs.push('<span class="ci-sep">•</span><span class="ci-seg">' + esc(t) + '</span>');
       });
       var half = segs.join('');
@@ -190,6 +201,7 @@
             (d.rain_sum > 0 ? ' · 雨量 ' + esc(num(d.rain_sum, 'mm')) : '') +
             (d.wind_max != null ? ' · 最大风 ' + esc(windLevel(d.wind_max)) : '') + '</div>';
         });
+        if (clothingAdvice(j)) html += '<div>' + esc(clothingAdvice(j)) + '</div>';
         html += '<div class="ci-note">数据来源：' + esc(w.source || '') + (w.updated ? ' · 更新：' + esc(String(w.updated).replace('T', ' ')) : '') + '</div></div>';
       }
       var warnings = j.warnings || [];
