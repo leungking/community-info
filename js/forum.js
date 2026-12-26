@@ -299,16 +299,18 @@
       html += feedCard('卫健委', '', '');
       html += feedCard('医保局', '', '');
       html += feedCard('人社局', '', '');
-      // 入学教育
-      var eduFeed = feeds['教育局'];
-      html += '<div class="ci-card"><h3>入学教育</h3>' +
-        (eduFeed ? (eduFeed.items || []).map(function (it) {
-          return '<div><a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
-            (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>';
-        }).join('') : '') +
+      // 教育（广东教育厅 + 深圳教育局通知合并倒序，宝安教育链接）
+      var eduItems = [];
+      ['广东教育厅', '教育局'].forEach(function (lb) { var g = feeds[lb]; (g ? g.items || [] : []).forEach(function (it) { eduItems.push({ lb: lb, it: it }); }); });
+      eduItems.sort(function (a, b) { return String(b.it.date || '').localeCompare(String(a.it.date || '')); });
+      html += '<div class="ci-card"><h3>教育</h3>' +
+        eduItems.map(function (x) { var it = x.it;
+          return '<div>【' + x.lb + '】<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
+            (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>'; }).join('') +
         '<div class="ci-links">' +
-        (links.education ? '<a href="' + esc(links.education) + '" target="_blank" rel="noopener">宝安教育入学</a>' : '') +
-        (!eduFeed && links.education_bureau ? '<a href="' + esc(links.education_bureau) + '" target="_blank" rel="noopener">深圳教育局</a>' : '') +
+        (links.education ? '<a href="' + esc(links.education) + '" target="_blank" rel="noopener">宝安教育</a>' : '') +
+        (!feeds['教育局'] && links.education_bureau ? '<a href="' + esc(links.education_bureau) + '" target="_blank" rel="noopener">深圳教育局</a>' : '') +
+        (!feeds['广东教育厅'] && links.gd_education ? '<a href="' + esc(links.gd_education) + '" target="_blank" rel="noopener">广东教育厅</a>' : '') +
         '</div></div>';
       // 出行
       var travelItems = [];
@@ -421,13 +423,13 @@
         (links.airport ? '<a href="' + esc(links.airport) + '" target="_blank" rel="noopener">深圳机场</a>' : '') +
         (links.railway ? '<a href="' + esc(links.railway) + '" target="_blank" rel="noopener">铁路12306</a>' : '') +
         '</div></div>';
-      html += '<div class="ci-card"><h3>入学教育</h3>' +
+      html += '<div class="ci-card"><h3>教育</h3>' +
         (eduFeed ? (eduFeed.items || []).map(function (it) {
           return '<div><a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
             (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>';
         }).join('') : '') +
         '<div class="ci-links">' +
-        (links.education ? '<a href="' + esc(links.education) + '" target="_blank" rel="noopener">宝安教育入学</a>' : '') +
+        (links.education ? '<a href="' + esc(links.education) + '" target="_blank" rel="noopener">宝安教育</a>' : '') +
         (!eduFeed && links.education_bureau ? '<a href="' + esc(links.education_bureau) + '" target="_blank" rel="noopener">深圳教育局</a>' : '') +
         '</div></div>';
       body.innerHTML = html;

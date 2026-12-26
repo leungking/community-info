@@ -47,6 +47,7 @@ class InfoController implements RequestHandlerInterface
                 'gjj' => $this->get('gjj_url'),
                 'education' => $this->get('education_url'),
                 'education_bureau' => $this->get('education_bureau_url'),
+                'gd_education' => $this->get('gd_education_url'),
                 'traffic' => $this->get('traffic_url'),
                 'metro' => $this->get('metro_url'),
                 'bus_group' => $this->get('bus_group_url'),
@@ -235,7 +236,7 @@ class InfoController implements RequestHandlerInterface
         $kw = array_merge($kw, ['住房公积金','物业','维修资金','保障性住房','人才住房','房地产','房屋租赁','装修','房贷']);
         $housingKeep = '/'.implode('|', array_map(fn ($k) => preg_quote($k, '/'), $kw)).'/u';
         $noticeDays = max(1, min(365, (int) $this->get('marquee_notice_days', '30')));
-        $result = $this->cachedJson('feeds9-'.$noticeDays.'-'.sha1($housingKeep), 21600, function () use ($housingKeep, $place, $noticeDays) {
+        $result = $this->cachedJson('feeds10-'.$noticeDays.'-'.sha1($housingKeep), 21600, function () use ($housingKeep, $place, $noticeDays) {
             $defs = [
                 ['source' => '深圳市卫生健康委员会', 'label' => '卫健委', 'url' => 'http://wjw.sz.gov.cn/xxgk/tzgg/',
                     'keep' => '/健康|流感|疫苗|水质|蚊|登革热|积分|护理|游泳|餐饮具|抽检/u', 'drop' => '/考试|送达/u', 'max' => 5],
@@ -247,8 +248,10 @@ class InfoController implements RequestHandlerInterface
                     'keep' => '/医保|社保|参保|缴费|生育/u', 'drop' => '/送达|调查|普法|倡议|提醒函/u', 'max' => 4],
                 ['source' => '深圳市人力资源和社会保障局', 'label' => '人社局', 'url' => 'http://hrss.sz.gov.cn/tzgg/',
                     'keep' => '/社保|缴费|基数|养老|失业|工伤保险/u', 'drop' => '/送达|追回|保证金/u', 'max' => 4],
+                ['source' => '广东省教育厅', 'label' => '广东教育厅', 'url' => 'https://edu.gd.gov.cn/zwgknew/gsgg/index.html',
+                    'keep' => '/幼儿|幼儿园|小学|初中|高中|高等教育|大学|高校|入学|招生|学位|义务教育|学区|随迁子女|中考|高考|中招|高招|录取|转学|插班|学前/u', 'drop' => '/采购|招标|送达|终止办学|年检|公示名单/u', 'max' => 4, 'max_age' => 365],
                 ['source' => '深圳市教育局', 'label' => '教育局', 'url' => 'http://szeb.sz.gov.cn/home/xxgk/flzy/wjtz/',
-                    'keep' => '/入学|招生|学位|幼儿园|义务教育|学区|随迁子女/u', 'drop' => '/采购|招标|送达|终止办学|年检/u', 'max' => 4, 'max_age' => 180],
+                    'keep' => '/幼儿|幼儿园|小学|初中|高中|高等教育|大学|高校|入学|招生|学位|义务教育|学区|随迁子女|中考|高考|中招|高招|录取|转学|插班|学前/u', 'drop' => '/采购|招标|送达|终止办学|年检/u', 'max' => 4, 'max_age' => 365],
                 ['source' => '深圳巴士集团', 'label' => '巴士集团', 'url' => 'https://www.szbus.com.cn/', 'base' => 'https://www.szbus.com.cn',
                     'pattern' => '/href="(\/Busdynamicsdetails\/[^"]+\.html)"[^>]*>(.*?)<\/a>/su',
                     'keep' => '/线路|调整|开通|运营|专线|停运|恢复|首末班|站点|机场快线/u', 'drop' => '/采购|询价|公示|接访|党委|会议|调研|成交/u', 'max' => 4],
