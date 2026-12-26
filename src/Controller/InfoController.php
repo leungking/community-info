@@ -236,7 +236,7 @@ class InfoController implements RequestHandlerInterface
         $kw = array_merge($kw, ['住房公积金','物业','维修资金','保障性住房','人才住房','房地产','房屋租赁','装修','房贷']);
         $housingKeep = '/'.implode('|', array_map(fn ($k) => preg_quote($k, '/'), $kw)).'/u';
         $noticeDays = max(1, min(365, (int) $this->get('marquee_notice_days', '30')));
-        $result = $this->cachedJson('feeds10-'.$noticeDays.'-'.sha1($housingKeep), 21600, function () use ($housingKeep, $place, $noticeDays) {
+        $result = $this->cachedJson('feeds11-'.$noticeDays.'-'.sha1($housingKeep), 21600, function () use ($housingKeep, $place, $noticeDays) {
             $defs = [
                 ['source' => '深圳市卫生健康委员会', 'label' => '卫健委', 'url' => 'http://wjw.sz.gov.cn/xxgk/tzgg/',
                     'keep' => '/健康|流感|疫苗|水质|蚊|登革热|积分|护理|游泳|餐饮具|抽检/u', 'drop' => '/考试|送达/u', 'max' => 5],
@@ -271,7 +271,7 @@ class InfoController implements RequestHandlerInterface
                     $mm = [];
                     foreach ($pm2 as $x) $mm[] = [$x[0], [($d['base'] ?? '').$x[1][0], $x[1][1]], ['', 0], [$x[2][0], $x[2][1]]];
                 } else {
-                    preg_match_all('/href="(https?:\/\/[^"]*post_[0-9]+\.html)"(?:[^>]*title="([^"]{6,120})")?[^>]*>([^<]{0,120})/u', $body, $mm, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+                    preg_match_all('/href="(https?:\/\/[^"]*post_[0-9]+\.html)"(?:[^>]*title="([^"]{6,120})")?[^>]*>(.*?)<\/a>/su', $body, $mm, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
                 }
                 preg_match_all('/(20[0-9]{2}-[0-9]{2}-[0-9]{2})/', $body, $dm);
                 $dates = $dm[1] ?? [];
