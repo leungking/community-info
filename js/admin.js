@@ -11,7 +11,7 @@
       .registerSetting(S('warnings_enabled', 'bool', '开启预警', '台风（距离）、深圳气象预警、周边地震。无则不显示。'))
       .registerSetting(S('air_enabled', 'bool', '开启空气质量', 'PM2.5/PM10/AQI，按坐标。'))
       .registerSetting(S('rates_enabled', 'bool', '开启房贷利率', 'LPR + 公积金贷款利率，自动更新。'))
-      .registerSetting(S('feeds_enabled', 'bool', '开启官方通知', '卫健委/住建局/医保局/人社局最新通知，近7天进跑马灯。'))
+      .registerSetting(S('feeds_enabled', 'bool', '开启官方通知', '卫健委/住建局（地点相关+通用关键词）/公积金/医保局/人社局最新通知，近7天进跑马灯。'))
       .registerSetting(S('clothing_enabled', 'bool', '开启穿衣建议', '按室外体感温度分档，跑马灯与便民页天气卡显示。'))
       .registerSetting(S('clothing_thresholds', 'text', '穿衣分档阈值（℃）', '7个逗号分隔：羽绒+帽围/羽绒/厚外套/外套/薄外套/长袖/短袖/短袖防晒。默认 0,5,10,15,20,25,28'))
       .registerSetting(S('speed', 'number', '跑马灯速度（像素/秒）', '默认 60，越大越快。'))
@@ -26,7 +26,8 @@
       .registerSetting(S('weather_url', 'text', '气象预警链接', '官方链接。'))
       .registerSetting(S('health_url', 'text', '卫健委链接', '官方链接。'))
       .registerSetting(S('housing_url', 'text', '住建局链接', '官方链接。'))
-      .registerSetting(S('gjj_url', 'text', '公积金贷款链接', '官方链接。'))
+      .registerSetting(S('gjj_url', 'text', '住房公积金专题链接', '默认住建局住房公积金专题页。'))
+      .registerSetting(S('housing_keywords', 'text', '住建局通知关键词', '逗号分隔，地点名称自动加入；只抓相关通知。'))
       .registerSetting(S('education_url', 'text', '宝安教育入学链接', '官方链接。'))
       .registerSetting(S('traffic_url', 'text', '深圳交警链接', '官方链接。'))
       .registerSetting(S('metro_url', 'text', '深圳地铁链接', '官方链接。'));

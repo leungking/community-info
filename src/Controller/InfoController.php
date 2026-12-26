@@ -204,7 +204,7 @@ class InfoController implements RequestHandlerInterface
     /** LPR (ChinaMoney/NIFC) + housing-fund loan rates (Shenzhen housing bureau page). */
     private function rates(): ?array
     {
-        return $this->cachedJson('rates', 43200, function () {
+        return $this->cachedJson('rates2', 43200, function () {
             $out = ['lpr' => null, 'gjj' => null];
             $end = gmdate('Y-m-d', time() + 8 * 3600);
             $start = gmdate('Y-m-d', time() + 8 * 3600 - 70 * 86400);
@@ -219,10 +219,10 @@ class InfoController implements RequestHandlerInterface
                         'date' => $r['showDateCN'] ?? ($r['date'] ?? ''), 'source' => '全国银行间同业拆借中心'];
                 }
             }
-            $body = $this->httpBody('https://zjj.sz.gov.cn/xxgk/ztzl/gjjdk/mindex.html', 'https://zjj.sz.gov.cn/');
+            $body = $this->httpBody('https://zjj.sz.gov.cn/ztfw/zfgjj/', 'https://zjj.sz.gov.cn/');
             if ($body && preg_match('/首套房.*?([0-9.]+)%.*?([0-9.]+)%.*?二套房.*?([0-9.]+)%.*?([0-9.]+)%/su', $body, $m)) {
                 $out['gjj'] = ['first_le5' => $m[1], 'first_gt5' => $m[2], 'second_le5' => $m[3], 'second_gt5' => $m[4],
-                    'source' => '深圳市住房和建设局'];
+                    'source' => '深圳市住房和建设局住房公积金专题'];
             }
             return ($out['lpr'] || $out['gjj']) ? $out : null;
         });
@@ -230,12 +230,20 @@ class InfoController implements RequestHandlerInterface
     /** Official notice lists. Only sources reachable from this server; filtered to resident-relevant items. */
     private function feeds(): array
     {
-        $result = $this->cachedJson('feeds', 21600, function () {
+        // Housing bureau: only place-related (place_name setting) + generic
+        // resident keywords (admin-configurable), never the whole site.
+        $kw = array_filter(array_map('trim', preg_split('/[,，]/u', $this->get('housing_keywords'))));
+        $place = trim($this->get('place_name'));
+        if ($place !== '') array_unshift($kw, $place);
+        $housingKeep = '/'.implode('|', array_map(fn ($k) => preg_quote($k, '/'), $kw)).'/u';
+        $result = $this->cachedJson('feeds2-'.sha1($housingKeep), 21600, function () use ($housingKeep) {
             $defs = [
                 ['source' => '深圳市卫生健康委员会', 'label' => '卫健委', 'url' => 'http://wjw.sz.gov.cn/xxgk/tzgg/',
                     'keep' => '/健康|流感|疫苗|水质|蚊|登革热|积分|护理|游泳|餐饮具|抽检/u', 'drop' => '/考试|送达/u', 'max' => 5],
                 ['source' => '深圳市住房和建设局', 'label' => '住建局', 'url' => 'https://zjj.sz.gov.cn/xxgk/tzgg/',
-                    'keep' => '/人才|安居|保障|配售|选房|公积金/u', 'drop' => '/送达/u', 'max' => 5],
+                    'keep' => $housingKeep, 'drop' => '/送达|征集|采购/u', 'max' => 5],
+                ['source' => '深圳市住房公积金管理中心', 'label' => '公积金', 'url' => 'https://zjj.sz.gov.cn/ztfw/zfgjj/tzgg/',
+                    'keep' => '/缴存|提取|贷款|利率|结息|利息补贴|管理办法|房地产/u', 'drop' => '/放假|征集|采购|送达/u', 'max' => 4],
                 ['source' => '深圳市医疗保障局', 'label' => '医保局', 'url' => 'http://hsa.sz.gov.cn/xwzx/tzgg/',
                     'keep' => '/医保|社保|参保|缴费|生育/u', 'drop' => '/送达|调查|普法|倡议|提醒函/u', 'max' => 4],
                 ['source' => '深圳市人力资源和社会保障局', 'label' => '人社局', 'url' => 'http://hrss.sz.gov.cn/tzgg/',

@@ -3,7 +3,7 @@ use Flarum\Extend;
 use Hooey\CommunityInfo\Controller\InfoController;
 return [
     (new Extend\Frontend('forum'))->js(__DIR__.'/js/forum.js')->route('/info', 'hooey.info'),
-    (new Extend\Frontend('admin'))->js(__DIR__.'/js/admin.js'),
+    (new Extend\Frontend('admin'))->js(__DIR__.'/js/admin.js')->css(__DIR__.'/less/admin.less'),
     (new Extend\Routes('api'))
         ->get('/hooey/info', 'hooey.info.data', InfoController::class),
     (new Extend\Settings())
@@ -28,7 +28,8 @@ return [
         ->default('leungking-community-info.weather_url', 'https://weather.sz.gov.cn/')
         ->default('leungking-community-info.health_url', 'https://wjw.sz.gov.cn/')
         ->default('leungking-community-info.housing_url', 'https://zjj.sz.gov.cn/')
-        ->default('leungking-community-info.gjj_url', 'https://zjj.sz.gov.cn/xxgk/ztzl/gjjdk/mindex.html')
+        ->default('leungking-community-info.gjj_url', 'https://zjj.sz.gov.cn/ztfw/zfgjj/')
+        ->default('leungking-community-info.housing_keywords', '人才房,安居房,保障房,配售,选房,公积金,房贷,物业,装修,维修资金,房屋租赁')
         ->default('leungking-community-info.education_url', 'https://www.baoan.gov.cn/jyj/')
         ->default('leungking-community-info.traffic_url', 'https://ga.sz.gov.cn/')
         ->default('leungking-community-info.metro_url', 'https://www.szmc.net/')

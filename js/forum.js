@@ -227,7 +227,7 @@
           '%；二套 5年以下 ' + esc(j.rates.gjj.second_le5) + '% · 5年以上 ' + esc(j.rates.gjj.second_gt5) + '%</div>' +
           '<div class="ci-note">数据来源：' + esc(j.rates.gjj.source || '') + '</div>';
         html += '<div class="ci-links"><a href="/mortgage">房贷计算器</a>' +
-          (links0.gjj ? '<a href="' + esc(links0.gjj) + '" target="_blank" rel="noopener">公积金贷款</a>' : '') + '</div></div>';
+          (links0.gjj ? '<a href="' + esc(links0.gjj) + '" target="_blank" rel="noopener">住房公积金</a>' : '') + '</div></div>';
       }
       (j.feeds || []).forEach(function (g) {
         html += '<div class="ci-card"><h3>' + esc(g.source) + '</h3>' + (g.items || []).map(function (it) {
