@@ -67,9 +67,8 @@
     var items = [];
     var w = j && j.weather;
     if (!w) return items;
-    var place = j.place || '';
     var c = w.current || {};
-    items.push((place ? place + ' ' : '') + wmo(c.code) + ' ' + num(c.temp, '℃') +
+    items.push(wmo(c.code) + ' ' + num(c.temp, '℃') +
       (c.feels != null ? ' 体感' + num(c.feels, '℃') : '') +
       (c.humidity != null ? ' 湿度' + Math.round(c.humidity) + '%' : '') +
       (c.wind != null ? ' ' + windDir(c.wind_dir) + windLevel(c.wind) : '') +
