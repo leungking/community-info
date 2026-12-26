@@ -87,6 +87,22 @@
       return '【' + w.kind + '】' + w.text + (w.time ? ' ' + w.time : '');
     });
   }
+  function pmLevel(v) {
+    if (v == null) return '';
+    if (v <= 35) return '优'; if (v <= 75) return '良'; if (v <= 115) return '轻度污染';
+    if (v <= 150) return '中度污染'; if (v <= 250) return '重度污染'; return '严重污染';
+  }
+  function extraItems(j) {
+    var items = [];
+    if (j.air && j.air.pm25 != null) items.push('空气 PM2.5 ' + Math.round(j.air.pm25) + ' ' + pmLevel(j.air.pm25));
+    if (j.rates && j.rates.lpr) items.push('LPR 1年期 ' + j.rates.lpr.y1 + '% 5年期以上 ' + j.rates.lpr.y5 + '%');
+    if (j.rates && j.rates.gjj) items.push('公积金贷款利率 首套 ' + j.rates.gjj.first_gt5 + '% 二套 ' + j.rates.gjj.second_gt5 + '%（5年以上）');
+    if (j.restriction && j.restriction.workday) items.push('今日外地车牌限行 7:00-9:00、17:30-19:30');
+    (j.feeds || []).forEach(function (g) {
+      (g.items || []).forEach(function (it) { if (it.recent) items.push('【' + g.label + '】' + it.title); });
+    });
+    return items;
+  }
   function noticeItems(j) {
     return ((j && j.notices) || []).map(function (n) {
       return '【' + n.type + '】' + n.title + (n.expire ? '（至 ' + n.expire + '）' : '');
@@ -130,7 +146,7 @@
       var track = document.getElementById('ci-track');
       if (!track) return;
       var segs = ['<span class="ci-seg" data-ci-clock>' + esc(dateText()) + '</span>'];
-      weatherItems(j).concat(warningItems(j)).concat(noticeItems(j)).forEach(function (t) {
+      weatherItems(j).concat(extraItems(j)).concat(warningItems(j)).concat(noticeItems(j)).forEach(function (t) {
         segs.push('<span class="ci-sep">•</span><span class="ci-seg">' + esc(t) + '</span>');
       });
       var half = segs.join('');
@@ -158,7 +174,7 @@
     loadData().then(function (j) {
       var body = document.getElementById('ci-page-body');
       if (!body) return;
-      var html = '';
+      var html = ''; var links0 = j.links || {};
       var w = j.weather;
       if (w) {
         var c = w.current || {};
@@ -184,6 +200,29 @@
             '<div class="ci-note">' + esc(w.source || '') + (w.time ? ' · ' + esc(w.time) : '') + '</div></div>';
         }).join('') + '</div>';
       }
+      if (j.air && j.air.pm25 != null) {
+        html += '<div class="ci-card"><h3>空气质量</h3>' +
+          '<div class="ci-big">PM2.5 ' + Math.round(j.air.pm25) + ' μg/m³ ' + esc(pmLevel(j.air.pm25)) + '</div>' +
+          '<div>' + (j.air.pm10 != null ? 'PM10 ' + Math.round(j.air.pm10) + ' μg/m³' : '') +
+          (j.air.us_aqi != null ? ' · AQI ' + Math.round(j.air.us_aqi) : '') + '</div>' +
+          '<div class="ci-note">数据来源：' + esc(j.air.source || '') + (j.air.updated ? ' · 更新：' + esc(j.air.updated) : '') + '</div></div>';
+      }
+      if (j.rates && (j.rates.lpr || j.rates.gjj)) {
+        html += '<div class="ci-card"><h3>房贷利率</h3>';
+        if (j.rates.lpr) html += '<div>商业贷款 LPR：1年期 ' + esc(j.rates.lpr.y1) + '% · 5年期以上 ' + esc(j.rates.lpr.y5) + '%（加点以银行为准）</div>' +
+          '<div class="ci-note">数据来源：' + esc(j.rates.lpr.source || '') + (j.rates.lpr.date ? ' · ' + esc(j.rates.lpr.date) : '') + '</div>';
+        if (j.rates.gjj) html += '<div>公积金贷款：首套 5年以下 ' + esc(j.rates.gjj.first_le5) + '% · 5年以上 ' + esc(j.rates.gjj.first_gt5) +
+          '%；二套 5年以下 ' + esc(j.rates.gjj.second_le5) + '% · 5年以上 ' + esc(j.rates.gjj.second_gt5) + '%</div>' +
+          '<div class="ci-note">数据来源：' + esc(j.rates.gjj.source || '') + '</div>';
+        html += '<div class="ci-links"><a href="/mortgage">房贷计算器</a>' +
+          (links0.gjj ? '<a href="' + esc(links0.gjj) + '" target="_blank" rel="noopener">公积金贷款</a>' : '') + '</div></div>';
+      }
+      (j.feeds || []).forEach(function (g) {
+        html += '<div class="ci-card"><h3>' + esc(g.source) + '</h3>' + (g.items || []).map(function (it) {
+          return '<div><a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
+            (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>';
+        }).join('') + '</div>';
+      });
       var notices = j.notices || [];
       html += '<div class="ci-card"><h3>停水 / 停电 / 燃气 / 预警</h3>';
       if (notices.length) {
@@ -200,6 +239,15 @@
         (links.power ? '<a href="' + esc(links.power) + '" target="_blank" rel="noopener">停电查询</a>' : '') +
         (links.gas ? '<a href="' + esc(links.gas) + '" target="_blank" rel="noopener">停气查询</a>' : '') +
         (links.weather ? '<a href="' + esc(links.weather) + '" target="_blank" rel="noopener">气象预警</a>' : '') +
+        '</div></div>';
+      html += '<div class="ci-card"><h3>出行 / 入学</h3>' +
+        '<div>' + (j.restriction && j.restriction.workday ? '今日外地车牌限行 7:00-9:00、17:30-19:30（法定节假日除外）' : '今日外地车牌不限行') + '</div>' +
+        '<div class="ci-links">' +
+        (links.traffic ? '<a href="' + esc(links.traffic) + '" target="_blank" rel="noopener">深圳交警</a>' : '') +
+        (links.metro ? '<a href="' + esc(links.metro) + '" target="_blank" rel="noopener">深圳地铁</a>' : '') +
+        (links.education ? '<a href="' + esc(links.education) + '" target="_blank" rel="noopener">宝安教育入学</a>' : '') +
+        (links.health ? '<a href="' + esc(links.health) + '" target="_blank" rel="noopener">深圳卫健委</a>' : '') +
+        (links.housing ? '<a href="' + esc(links.housing) + '" target="_blank" rel="noopener">深圳住建局</a>' : '') +
         '</div></div>';
       body.innerHTML = html;
     }).catch(function () {

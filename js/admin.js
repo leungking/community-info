@@ -9,6 +9,9 @@
       .registerSetting(S('weather_enabled', 'bool', '开启天气', 'Open-Meteo 实时+今天+明天，按下方坐标。'))
       .registerSetting(S('notices_enabled', 'bool', '开启便民通知', '下方人工录入的停水/停电/燃气/预警，过期自动消失。'))
       .registerSetting(S('warnings_enabled', 'bool', '开启预警', '台风（距离）、深圳气象预警、周边地震。无则不显示。'))
+      .registerSetting(S('air_enabled', 'bool', '开启空气质量', 'PM2.5/PM10/AQI，按坐标。'))
+      .registerSetting(S('rates_enabled', 'bool', '开启房贷利率', 'LPR + 公积金贷款利率，自动更新。'))
+      .registerSetting(S('feeds_enabled', 'bool', '开启官方通知', '卫健委/住建局/医保局/人社局最新通知，近7天进跑马灯。'))
       .registerSetting(S('speed', 'number', '跑马灯速度（像素/秒）', '默认 60，越大越快。'))
       .registerSetting(S('place_name', 'text', '地点名称', '天气前显示，如小区名。'))
       .registerSetting(S('lat', 'text', '纬度', 'WGS84，如 22.784044。'))
@@ -18,7 +21,13 @@
       .registerSetting(S('water_url', 'text', '停水查询链接', '官方链接。'))
       .registerSetting(S('power_url', 'text', '停电查询链接', '官方链接。'))
       .registerSetting(S('gas_url', 'text', '停气查询链接', '官方链接。'))
-      .registerSetting(S('weather_url', 'text', '气象预警链接', '官方链接。'));
+      .registerSetting(S('weather_url', 'text', '气象预警链接', '官方链接。'))
+      .registerSetting(S('health_url', 'text', '卫健委链接', '官方链接。'))
+      .registerSetting(S('housing_url', 'text', '住建局链接', '官方链接。'))
+      .registerSetting(S('gjj_url', 'text', '公积金贷款链接', '官方链接。'))
+      .registerSetting(S('education_url', 'text', '宝安教育入学链接', '官方链接。'))
+      .registerSetting(S('traffic_url', 'text', '深圳交警链接', '官方链接。'))
+      .registerSetting(S('metro_url', 'text', '深圳地铁链接', '官方链接。'));
   });
 })();
 module.exports = {};

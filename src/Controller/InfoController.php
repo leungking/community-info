@@ -34,11 +34,21 @@ class InfoController implements RequestHandlerInterface
             'weather' => $this->on('weather_enabled') ? $this->weather() : null,
             'notices' => $this->on('notices_enabled') ? $this->notices() : [],
             'warnings' => $this->on('warnings_enabled') ? $this->warnings() : [],
+            'air' => $this->on('air_enabled') ? $this->air() : null,
+            'rates' => $this->on('rates_enabled') ? $this->rates() : null,
+            'feeds' => $this->on('feeds_enabled') ? $this->feeds() : [],
+            'restriction' => $this->restriction(),
             'links' => [
                 'water' => $this->get('water_url'),
                 'power' => $this->get('power_url'),
                 'gas' => $this->get('gas_url'),
                 'weather' => $this->get('weather_url'),
+                'health' => $this->get('health_url'),
+                'housing' => $this->get('housing_url'),
+                'gjj' => $this->get('gjj_url'),
+                'education' => $this->get('education_url'),
+                'traffic' => $this->get('traffic_url'),
+                'metro' => $this->get('metro_url'),
             ],
         ];
         return new JsonResponse($out);
@@ -151,6 +161,109 @@ class InfoController implements RequestHandlerInterface
         }
         @file_put_contents($file, json_encode($out, JSON_UNESCAPED_UNICODE), LOCK_EX);
         return $out;
+    }
+
+    /** Shenzhen non-local plate restriction: workdays 07:00-09:00, 17:30-19:30 (statutory holidays excluded). */
+    private function restriction(): array
+    {
+        $tz = new \DateTimeZone('Asia/Shanghai');
+        $now = new \DateTimeImmutable('now', $tz);
+        $dow = (int) $now->format('N');
+        return ['workday' => $dow <= 5, 'date' => $now->format('Y-m-d')];
+    }
+    private function cachedJson(string $name, int $ttl, callable $fetch): mixed
+    {
+        $file = $this->cacheDir().'/'.$name.'.json';
+        $cached = null;
+        if (is_file($file)) {
+            $j = json_decode((string) @file_get_contents($file), true);
+            if (is_array($j)) $cached = $j;
+            if ($cached !== null && time() - filemtime($file) < $ttl) return $cached;
+        }
+        $data = $fetch();
+        if ($data === null) return $cached;
+        @file_put_contents($file, json_encode($data, JSON_UNESCAPED_UNICODE), LOCK_EX);
+        return $data;
+    }
+    /** Air quality (Open-Meteo, attributed). */
+    private function air(): ?array
+    {
+        $lat = $this->get('lat', '22.784044'); $lng = $this->get('lng', '113.819958');
+        return $this->cachedJson('air-'.sha1($lat.','.$lng), 1800, function () use ($lat, $lng) {
+            $url = 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude='.urlencode($lat)
+                .'&longitude='.urlencode($lng).'&current=pm2_5,pm10,us_aqi&timezone=Asia%2FShanghai';
+            $body = $this->httpBody($url);
+            if (!$body) return null;
+            $j = json_decode($body, true);
+            if (empty($j['current'])) return null;
+            return ['source' => 'Open-Meteo', 'updated' => str_replace('T', ' ', (string) ($j['current']['time'] ?? '')),
+                'pm25' => $j['current']['pm2_5'] ?? null, 'pm10' => $j['current']['pm10'] ?? null,
+                'us_aqi' => $j['current']['us_aqi'] ?? null];
+        });
+    }
+    /** LPR (ChinaMoney/NIFC) + housing-fund loan rates (Shenzhen housing bureau page). */
+    private function rates(): ?array
+    {
+        return $this->cachedJson('rates', 43200, function () {
+            $out = ['lpr' => null, 'gjj' => null];
+            $end = gmdate('Y-m-d', time() + 8 * 3600);
+            $start = gmdate('Y-m-d', time() + 8 * 3600 - 70 * 86400);
+            $body = $this->httpBody('https://www.chinamoney.com.cn/ags/ms/cm-u-bk-currency/LprHis?lang=CN&strStartDate='.$start.'&strEndDate='.$end,
+                'https://www.chinamoney.com.cn/');
+            if ($body) {
+                $j = json_decode($body, true);
+                $recs = $j['records'] ?? [];
+                if ($recs) {
+                    $r = $recs[0];
+                    $out['lpr'] = ['y1' => $r['1Y'] ?? null, 'y5' => $r['5Y'] ?? null,
+                        'date' => $r['showDateCN'] ?? ($r['date'] ?? ''), 'source' => '全国银行间同业拆借中心'];
+                }
+            }
+            $body = $this->httpBody('https://zjj.sz.gov.cn/xxgk/ztzl/gjjdk/mindex.html', 'https://zjj.sz.gov.cn/');
+            if ($body && preg_match('/首套房.*?([0-9.]+)%.*?([0-9.]+)%.*?二套房.*?([0-9.]+)%.*?([0-9.]+)%/su', $body, $m)) {
+                $out['gjj'] = ['first_le5' => $m[1], 'first_gt5' => $m[2], 'second_le5' => $m[3], 'second_gt5' => $m[4],
+                    'source' => '深圳市住房和建设局'];
+            }
+            return ($out['lpr'] || $out['gjj']) ? $out : null;
+        });
+    }
+    /** Official notice lists. Only sources reachable from this server; filtered to resident-relevant items. */
+    private function feeds(): array
+    {
+        $result = $this->cachedJson('feeds', 21600, function () {
+            $defs = [
+                ['source' => '深圳市卫生健康委员会', 'label' => '卫健委', 'url' => 'http://wjw.sz.gov.cn/xxgk/tzgg/',
+                    'keep' => '/健康|流感|疫苗|水质|蚊|登革热|积分|护理|游泳|餐饮具|抽检/u', 'drop' => '/考试|送达/u', 'max' => 5],
+                ['source' => '深圳市住房和建设局', 'label' => '住建局', 'url' => 'https://zjj.sz.gov.cn/xxgk/tzgg/',
+                    'keep' => '/人才|安居|保障|配售|选房|公积金/u', 'drop' => '/送达/u', 'max' => 5],
+                ['source' => '深圳市医疗保障局', 'label' => '医保局', 'url' => 'http://hsa.sz.gov.cn/xwzx/tzgg/',
+                    'keep' => '/医保|社保|参保|缴费|生育/u', 'drop' => '/送达|调查|普法|倡议|提醒函/u', 'max' => 4],
+                ['source' => '深圳市人力资源和社会保障局', 'label' => '人社局', 'url' => 'http://hrss.sz.gov.cn/tzgg/',
+                    'keep' => '/社保|缴费|基数|养老|失业|工伤保险/u', 'drop' => '/送达|追回|保证金/u', 'max' => 4],
+            ];
+            $groups = [];
+            foreach ($defs as $d) {
+                $body = $this->httpBody($d['url'], $d['url']);
+                if (!$body) continue;
+                preg_match_all('/href="(https?:\/\/[^"]*post_[0-9]+\.html)"[^>]*title="([^"]{6,120})"/u', $body, $mm, PREG_SET_ORDER);
+                preg_match_all('/(20[0-9]{2}-[0-9]{2}-[0-9]{2})/', $body, $dm);
+                $dates = $dm[1] ?? [];
+                $items = []; $seen = [];
+                foreach ($mm as $i => $m) {
+                    $title = html_entity_decode(trim($m[2]), ENT_QUOTES, 'UTF-8');
+                    if (isset($seen[$title])) continue;
+                    $seen[$title] = true;
+                    if (!preg_match($d['keep'], $title) || preg_match($d['drop'], $title)) continue;
+                    $date = $dates[$i] ?? '';
+                    $recent = $date !== '' && strtotime($date) > time() - 7 * 86400;
+                    $items[] = ['title' => $title, 'url' => $m[1], 'date' => $date, 'recent' => $recent];
+                    if (count($items) >= $d['max']) break;
+                }
+                if ($items) $groups[] = ['source' => $d['source'], 'label' => $d['label'], 'items' => $items];
+            }
+            return $groups ?: null;
+        });
+        return is_array($result) ? $result : [];
     }
     private function weather(): ?array
     {
