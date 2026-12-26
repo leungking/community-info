@@ -143,7 +143,6 @@
     '.ci-bar.ci-sticky{position:fixed;left:0;right:0;top:52px}' +
     '.ci-spacer{height:36px}' +
     '@media (max-width:767px){.ci-bar{height:32px;line-height:32px;font-size:13px}.ci-spacer{height:32px}}' +
-    '.ci-close{flex:0 0 auto;width:36px;border:0;background:var(--body-bg,#fff);cursor:pointer;font-size:16px;opacity:.7}' +
     '.ci-bar{background:var(--body-bg,#fff);border-bottom:1px solid rgba(128,128,128,.25);font-size:14px;line-height:36px;height:36px;cursor:pointer}' +
     '.ci-bar{display:flex;align-items:stretch}' +
     '.ci-label{flex:0 0 auto;padding:0 12px;font-weight:600;border-right:1px solid rgba(128,128,128,.25);background:var(--body-bg,#fff);z-index:2}' +
@@ -169,12 +168,10 @@
     if (!header || !header.parentNode) return;
     ensureCss();
     var bar = document.createElement('div');
-    if (sessionStorage.getItem('ci-bar-closed') === '1') return;
     bar.id = 'ci-bar'; bar.className = 'ci-bar' + (String(attr('infoMarqueeSticky')) === '0' ? '' : ' ci-sticky'); bar.title = '便民信息';
     var placeLabel = attr('infoPlaceName') || '';
     bar.innerHTML = (placeLabel ? '<div class="ci-label">' + esc(placeLabel) + '</div>' : '') +
-      '<div class="ci-scroll"><div class="ci-track" id="ci-track"><span class="ci-seg" data-ci-clock></span></div></div>' +
-      '<button class="ci-close" aria-label="关闭">×</button>';
+      '<div class="ci-scroll"><div class="ci-track" id="ci-track"><span class="ci-seg" data-ci-clock></span></div></div>';
     header.parentNode.insertBefore(bar, header.nextSibling);
     if (bar.classList.contains('ci-sticky')) {
       var spacer = document.createElement('div');
@@ -183,7 +180,6 @@
       var place = function () { bar.style.top = header.offsetHeight + 'px'; };
       place(); window.addEventListener('resize', place);
     }
-    bar.querySelector('.ci-close').addEventListener('click', function (e) { e.stopPropagation(); sessionStorage.setItem('ci-bar-closed', '1'); bar.remove(); var sp = document.getElementById('ci-spacer'); if (sp) sp.remove(); });
     bar.addEventListener('click', function () { window.location.href = '/info'; });
     bar.addEventListener('touchstart', function () { bar.classList.add('ci-paused'); }, { passive: true });
     bar.addEventListener('touchend', function () { setTimeout(function () { bar.classList.remove('ci-paused'); }, 3000); }, { passive: true });
