@@ -194,7 +194,7 @@
     if (window.location.pathname.replace(/\/$/, '') !== '/info') return;
     container.dataset.ciDone = '1';
     ensureCss();
-    container.innerHTML = '<div class="ci-wrap"><h2>便民信息</h2>' +
+    container.innerHTML = '<div class="ci-wrap">' +
       '<div class="ci-card"><div class="ci-big" data-ci-clock>' + esc(dateText()) + '</div></div>' +
       '<div id="ci-page-body"><div class="ci-card">加载中…</div></div></div>';
     if (clockTimer) clearInterval(clockTimer);
