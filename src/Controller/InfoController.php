@@ -236,14 +236,14 @@ class InfoController implements RequestHandlerInterface
         $place = trim($this->get('place_name'));
         if ($place !== '') array_unshift($kw, $place);
         $housingKeep = '/'.implode('|', array_map(fn ($k) => preg_quote($k, '/'), $kw)).'/u';
-        $result = $this->cachedJson('feeds2-'.sha1($housingKeep), 21600, function () use ($housingKeep) {
+        $result = $this->cachedJson('feeds3-'.sha1($housingKeep), 21600, function () use ($housingKeep, $place) {
             $defs = [
                 ['source' => '深圳市卫生健康委员会', 'label' => '卫健委', 'url' => 'http://wjw.sz.gov.cn/xxgk/tzgg/',
                     'keep' => '/健康|流感|疫苗|水质|蚊|登革热|积分|护理|游泳|餐饮具|抽检/u', 'drop' => '/考试|送达/u', 'max' => 5],
                 ['source' => '深圳市住房和建设局', 'label' => '住建局', 'url' => 'https://zjj.sz.gov.cn/xxgk/tzgg/',
-                    'keep' => $housingKeep, 'drop' => '/送达|征集|采购/u', 'max' => 5],
+                    'keep' => $housingKeep, 'drop' => '/送达|征集|采购|配售|选房|摇号|批次|人才配售|安居型商品房配售/u', 'max' => 5],
                 ['source' => '深圳市住房公积金管理中心', 'label' => '公积金', 'url' => 'https://zjj.sz.gov.cn/ztfw/zfgjj/tzgg/',
-                    'keep' => '/缴存|提取|贷款|利率|结息|利息补贴|管理办法|房地产/u', 'drop' => '/放假|征集|采购|送达/u', 'max' => 4],
+                    'keep' => '/缴存|提取|贷款|利率|利息补贴|管理办法/u', 'drop' => '/放假|征集|采购|送达|维护|升级|系统/u', 'max' => 4, 'max_age' => 90],
                 ['source' => '深圳市医疗保障局', 'label' => '医保局', 'url' => 'http://hsa.sz.gov.cn/xwzx/tzgg/',
                     'keep' => '/医保|社保|参保|缴费|生育/u', 'drop' => '/送达|调查|普法|倡议|提醒函/u', 'max' => 4],
                 ['source' => '深圳市人力资源和社会保障局', 'label' => '人社局', 'url' => 'http://hrss.sz.gov.cn/tzgg/',
@@ -261,14 +261,16 @@ class InfoController implements RequestHandlerInterface
                     $title = html_entity_decode(trim($m[2]), ENT_QUOTES, 'UTF-8');
                     if (isset($seen[$title])) continue;
                     $seen[$title] = true;
-                    if (!preg_match($d['keep'], $title) || preg_match($d['drop'], $title)) continue;
+                    $placeHit = $place !== '' && str_contains($title, $place);
+                    if (!$placeHit && (!preg_match($d['keep'], $title) || preg_match($d['drop'], $title))) continue;
                     $date = $dates[$i] ?? '';
-                    if ($date === '') {
+                    if ($date === '' || !empty($d['max_age'])) {
                         $pb = $this->httpBody($m[1], $d['url']);
                         if ($pb && preg_match('/(20[0-9]{2})[-\/]([0-9]{1,2})[-\/]([0-9]{1,2})/', $pb, $pm)) {
                             $date = $pm[1].'-'.str_pad($pm[2], 2, '0', STR_PAD_LEFT).'-'.str_pad($pm[3], 2, '0', STR_PAD_LEFT);
                         }
                     }
+                    if (!empty($d['max_age']) && ($date === '' || strtotime($date) < time() - $d['max_age'] * 86400)) continue;
                     $recent = $date !== '' && strtotime($date) > time() - 7 * 86400;
                     $items[] = ['title' => $title, 'url' => $m[1], 'date' => $date, 'recent' => $recent];
                     if (count($items) >= $d['max']) break;

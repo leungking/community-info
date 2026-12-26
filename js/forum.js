@@ -120,8 +120,9 @@
     });
   }
   var CSS = '.ci-bar{position:relative;overflow:hidden;z-index:90}' +
-    '.ci-bar.ci-sticky{position:sticky;top:var(--header-height,52px)}' +
-    '@media (max-width:767px){.ci-bar{height:32px;line-height:32px;font-size:13px}.ci-bar.ci-sticky{top:var(--header-height-phone,46px)}}' +
+    '.ci-bar.ci-sticky{position:fixed;left:0;right:0;top:52px}' +
+    '.ci-spacer{height:36px}' +
+    '@media (max-width:767px){.ci-bar{height:32px;line-height:32px;font-size:13px}.ci-spacer{height:32px}}' +
     '.ci-close{flex:0 0 auto;width:36px;border:0;background:var(--body-bg,#fff);cursor:pointer;font-size:16px;opacity:.7}' +
     '.ci-bar{background:var(--body-bg,#fff);border-bottom:1px solid rgba(128,128,128,.25);font-size:14px;line-height:36px;height:36px;cursor:pointer}' +
     '.ci-bar{display:flex;align-items:stretch}' +
@@ -155,7 +156,14 @@
       '<div class="ci-scroll"><div class="ci-track" id="ci-track"><span class="ci-seg" data-ci-clock></span></div></div>' +
       '<button class="ci-close" aria-label="关闭">×</button>';
     header.parentNode.insertBefore(bar, header.nextSibling);
-    bar.querySelector('.ci-close').addEventListener('click', function (e) { e.stopPropagation(); sessionStorage.setItem('ci-bar-closed', '1'); bar.remove(); });
+    if (bar.classList.contains('ci-sticky')) {
+      var spacer = document.createElement('div');
+      spacer.className = 'ci-spacer'; spacer.id = 'ci-spacer';
+      header.parentNode.insertBefore(spacer, bar.nextSibling);
+      var place = function () { bar.style.top = header.offsetHeight + 'px'; };
+      place(); window.addEventListener('resize', place);
+    }
+    bar.querySelector('.ci-close').addEventListener('click', function (e) { e.stopPropagation(); sessionStorage.setItem('ci-bar-closed', '1'); bar.remove(); var sp = document.getElementById('ci-spacer'); if (sp) sp.remove(); });
     bar.addEventListener('click', function () { window.location.href = '/info'; });
     bar.addEventListener('touchstart', function () { bar.classList.add('ci-paused'); }, { passive: true });
     bar.addEventListener('touchend', function () { setTimeout(function () { bar.classList.remove('ci-paused'); }, 3000); }, { passive: true });
