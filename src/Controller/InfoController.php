@@ -37,7 +37,6 @@ class InfoController implements RequestHandlerInterface
             'air' => $this->on('air_enabled') ? $this->air() : null,
             'rates' => $this->on('rates_enabled') ? $this->rates() : null,
             'feeds' => $this->on('feeds_enabled') ? $this->feeds() : [],
-            'restriction' => $this->restriction(),
             'links' => [
                 'water' => $this->get('water_url'),
                 'power' => $this->get('power_url'),
@@ -169,14 +168,6 @@ class InfoController implements RequestHandlerInterface
         return $out;
     }
 
-    /** Shenzhen non-local plate restriction: workdays 07:00-09:00, 17:30-19:30 (statutory holidays excluded). */
-    private function restriction(): array
-    {
-        $tz = new \DateTimeZone('Asia/Shanghai');
-        $now = new \DateTimeImmutable('now', $tz);
-        $dow = (int) $now->format('N');
-        return ['workday' => $dow <= 5, 'date' => $now->format('Y-m-d')];
-    }
     private function cachedJson(string $name, int $ttl, callable $fetch): mixed
     {
         $file = $this->cacheDir().'/'.$name.'.json';

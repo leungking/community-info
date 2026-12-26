@@ -128,7 +128,6 @@
     if (j.air && j.air.pm25 != null) items.push('空气 PM2.5 ' + Math.round(j.air.pm25) + ' ' + pmLevel(j.air.pm25));
     if (j.rates && j.rates.lpr) items.push('LPR 1年期 ' + j.rates.lpr.y1 + '% 5年期以上 ' + j.rates.lpr.y5 + '%');
     if (j.rates && j.rates.gjj) items.push('公积金贷款利率 首套 ' + j.rates.gjj.first_gt5 + '% 二套 ' + j.rates.gjj.second_gt5 + '%（5年以上）');
-    if (j.restriction && j.restriction.workday) items.push('今日外地车牌限行 7:00-9:00、17:30-19:30');
     (j.feeds || []).forEach(function (g) {
       (g.items || []).forEach(function (it) { if (it.recent) items.push('【' + g.label + '】' + it.title); });
     });
@@ -140,9 +139,9 @@
     });
   }
   var CSS = '.ci-bar{position:relative;overflow:hidden;z-index:90}' +
-    '.ci-bar.ci-sticky{position:fixed;left:0;right:0;top:52px}' +
+    '.ci-bar.ci-sticky{position:fixed;left:0;right:0;top:52px;z-index:990}' +
     '.ci-spacer{height:36px}' +
-    '@media (max-width:767px){.ci-bar{height:32px;line-height:32px;font-size:13px}.ci-spacer{height:32px}}' +
+    '@media (max-width:767px){.ci-bar{height:32px;line-height:32px;font-size:13px}.ci-bar.ci-sticky{top:46px}.ci-spacer{height:32px}}' +
     '.ci-bar{background:var(--body-bg,#fff);border-bottom:1px solid rgba(128,128,128,.25);font-size:14px;line-height:36px;height:36px;cursor:pointer}' +
     '.ci-bar{display:flex;align-items:stretch}' +
     '.ci-label{flex:0 0 auto;padding:0 12px;font-weight:600;border-right:1px solid rgba(128,128,128,.25);background:var(--body-bg,#fff);z-index:2}' +
@@ -155,6 +154,7 @@
     '.ci-card{border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:16px;margin:12px 0}' +
     '.ci-card h3{margin:0 0 10px}.ci-note{opacity:.75;font-size:13px}' +
     '.ci-links a{display:inline-block;margin:4px 8px 4px 0;padding:8px 14px;border:1px solid rgba(128,128,128,.4);border-radius:999px}' +
+    '.LogInModal .Modal-header h3,.SignUpModal .Modal-header h3,.ForgotPasswordModal .Modal-header h3{position:static !important;inset:auto !important;margin:0 !important;width:auto !important;height:auto !important;color:#fff !important;line-height:1.4 !important}' +
     '.ci-big{font-size:20px;font-weight:600}.ci-pm{font-size:16px;font-weight:700}';
   function ensureCss() {
     if (document.getElementById('ci-css')) return;
@@ -162,6 +162,7 @@
   }
   var clockTimer = null;
   function injectBar() {
+    ensureCss();
     if (String(attr('infoMarqueeEnabled')) === '0') return;
     if (document.getElementById('ci-bar')) return;
     var header = document.querySelector('header.App-header, header#header, .App-header');
@@ -177,7 +178,12 @@
       var spacer = document.createElement('div');
       spacer.className = 'ci-spacer'; spacer.id = 'ci-spacer';
       header.parentNode.insertBefore(spacer, bar.nextSibling);
-      var place = function () { bar.style.top = header.offsetHeight + 'px'; };
+      var place = function () {
+        var nav = document.querySelector('.App-navigation');
+        var h = Math.max(header.offsetHeight || 0, (nav && getComputedStyle(nav).display !== 'none') ? nav.offsetHeight : 0);
+        if (!h) h = window.innerWidth <= 767 ? 46 : 52;
+        bar.style.top = h + 'px';
+      };
       place(); window.addEventListener('resize', place);
     }
     bar.addEventListener('click', function () { window.location.href = '/info'; });
@@ -306,7 +312,6 @@
         '</div></div>';
       // 出行
       html += '<div class="ci-card"><h3>出行</h3>' +
-        '<div>' + (j.restriction && j.restriction.workday ? '今日外地车牌限行 7:00-9:00、17:30-19:30（法定节假日除外）' : '今日外地车牌不限行') + '</div>' +
         ['巴士集团', '机场'].map(function (lb) { var g = feeds[lb]; return g ? (g.items || []).map(function (it) {
           return '<div>【' + lb + '】<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
             (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>'; }).join('') : ''; }).join('') +
@@ -404,7 +409,6 @@
         (links.gas ? '<a href="' + esc(links.gas) + '" target="_blank" rel="noopener">停气查询</a>' : '') +
         '</div></div>';
       html += '<div class="ci-card"><h3>出行</h3>' +
-        '<div>' + (j.restriction && j.restriction.workday ? '今日外地车牌限行 7:00-9:00、17:30-19:30（法定节假日除外）' : '今日外地车牌不限行') + '</div>' +
         '<div class="ci-links">' +
         (links.traffic ? '<a href="' + esc(links.traffic) + '" target="_blank" rel="noopener">深圳交警</a>' : '') +
         (links.metro ? '<a href="' + esc(links.metro) + '" target="_blank" rel="noopener">深圳地铁</a>' : '') +
