@@ -224,7 +224,7 @@
       (j.feeds || []).forEach(function (g) { feeds[g.label] = g; });
       function feedCard(label, linkUrl, linkLabel) {
         var g = feeds[label];
-        var items = (g && g.items) || [];
+        var items = ((g && g.items) || []).slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
         if (!g && !linkUrl) return '';
         var h = '<div class="ci-card"><h3>' + esc(g ? g.source : linkLabel) + '</h3>' + items.map(function (it) {
           return '<div><a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
@@ -311,10 +311,13 @@
         (!eduFeed && links.education_bureau ? '<a href="' + esc(links.education_bureau) + '" target="_blank" rel="noopener">深圳教育局</a>' : '') +
         '</div></div>';
       // 出行
+      var travelItems = [];
+      ['巴士集团', '机场'].forEach(function (lb) { var g = feeds[lb]; (g ? g.items || [] : []).forEach(function (it) { travelItems.push({ lb: lb, it: it }); }); });
+      travelItems.sort(function (a, b) { return String(b.it.date || '').localeCompare(String(a.it.date || '')); });
       html += '<div class="ci-card"><h3>出行</h3>' +
-        ['巴士集团', '机场'].map(function (lb) { var g = feeds[lb]; return g ? (g.items || []).map(function (it) {
-          return '<div>【' + lb + '】<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
-            (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>'; }).join('') : ''; }).join('') +
+        travelItems.map(function (x) { var it = x.it;
+          return '<div>【' + x.lb + '】<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
+            (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>'; }).join('') +
         '<div class="ci-links">' +
         (links.traffic ? '<a href="' + esc(links.traffic) + '" target="_blank" rel="noopener">深圳交警</a>' : '') +
         (links.metro ? '<a href="' + esc(links.metro) + '" target="_blank" rel="noopener">深圳地铁</a>' : '') +
