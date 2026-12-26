@@ -33,6 +33,7 @@ class InfoController implements RequestHandlerInterface
             'place' => $this->get('place_name'),
             'weather' => $this->on('weather_enabled') ? $this->weather() : null,
             'notices' => $this->on('notices_enabled') ? $this->notices() : [],
+            'warnings' => $this->on('warnings_enabled') ? $this->warnings() : [],
             'links' => [
                 'water' => $this->get('water_url'),
                 'power' => $this->get('power_url'),
@@ -66,6 +67,90 @@ class InfoController implements RequestHandlerInterface
             $list[] = ['type' => $type, 'title' => $title, 'expire' => $expire, 'url' => $url];
         }
         return $list;
+    }
+    private function httpBody(string $url, ?string $referer = null): ?string
+    {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8, CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_USERAGENT => 'Mozilla/5.0 community-info/1.1',
+            CURLOPT_HTTPHEADER => $referer ? ['Referer: '.$referer] : [],
+        ]);
+        $body = curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        return ($body === false || $code !== 200) ? null : (string) $body;
+    }
+    private function distanceKm(float $lat1, float $lng1, float $lat2, float $lng2): int
+    {
+        $r = 6371; $dLat = deg2rad($lat2 - $lat1); $dLng = deg2rad($lng2 - $lng1);
+        $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+        return (int) round(2 * $r * asin(sqrt($a)));
+    }
+    /** Typhoon (CMA), Shenzhen weather alarms (CMA), earthquakes (USGS). Empty when none. */
+    private function warnings(): array
+    {
+        $file = $this->cacheDir().'/warnings.json';
+        if (is_file($file) && time() - filemtime($file) < 600) {
+            $j = json_decode((string) @file_get_contents($file), true);
+            if (is_array($j)) return $j;
+        }
+        $lat = (float) $this->get('lat', '22.784044');
+        $lng = (float) $this->get('lng', '113.819958');
+        $out = [];
+        // Shenzhen weather alarms (rainstorm, lightning, typhoon, heat, cold...)
+        $body = $this->httpBody('https://www.nmc.cn/rest/findAlarm?pageNo=1&pageSize=200', 'https://www.nmc.cn/');
+        if ($body) {
+            $j = json_decode($body, true);
+            foreach (($j['data']['page']['list'] ?? []) as $a) {
+                $title = (string) ($a['title'] ?? '');
+                if (!str_contains($title, '深圳')) continue;
+                $out[] = ['kind' => '气象预警', 'text' => $title, 'time' => (string) ($a['issuetime'] ?? ''),
+                    'source' => '中央气象台', 'url' => 'https://www.nmc.cn'.($a['url'] ?? '')];
+                if (count($out) >= 5) break;
+            }
+        }
+        // Active typhoons with distance to the place
+        $body = $this->httpBody('https://typhoon.nmc.cn/weatherservice/typhoon/jsons/list_default', 'https://typhoon.nmc.cn/web.html');
+        if ($body && preg_match('/\((\{.*\})\)\s*$/s', $body, $m)) {
+            $j = json_decode($m[1], true);
+            foreach (($j['typhoonList'] ?? []) as $t) {
+                if (($t[7] ?? '') === 'stop') continue;
+                $id = $t[0]; $name = $t[2] ?? $t[1] ?? '';
+                $vb = $this->httpBody('https://typhoon.nmc.cn/weatherservice/typhoon/jsons/view_'.$id, 'https://typhoon.nmc.cn/web.html');
+                if (!$vb || !preg_match('/\((\{.*\})\)\s*$/s', $vb, $vm)) continue;
+                $vj = json_decode($vm[1], true);
+                $points = $vj['typhoon'][8] ?? [];
+                if (!$points) continue;
+                $p = end($points);
+                // point: [id, time, ts, level, lng, lat, pressure, wind m/s, dir, speed]
+                $levels = ['TD' => '热带低压', 'TS' => '热带风暴', 'STS' => '强热带风暴', 'TY' => '台风', 'STY' => '强台风', 'SuperTY' => '超强台风'];
+                $dist = $this->distanceKm($lat, $lng, (float) $p[5], (float) $p[4]);
+                $time = (string) $p[1];
+                $timeFmt = strlen($time) === 12 ? substr($time, 0, 4).'-'.substr($time, 4, 2).'-'.substr($time, 6, 2).' '.substr($time, 8, 2).':'.substr($time, 10, 2) : $time;
+                $out[] = ['kind' => '台风', 'text' => '台风「'.$name.'」'.($levels[$p[3]] ?? $p[3]).' 中心距此约'.$dist.'公里 最大风速'.$p[7].'米/秒',
+                    'time' => $timeFmt, 'source' => '中央气象台台风网', 'url' => 'https://typhoon.nmc.cn/'];
+            }
+        }
+        // Earthquakes near the place, last 7 days, M>=3 (USGS; CENC unreachable from here)
+        $start = gmdate('Y-m-d', time() - 7 * 86400);
+        $url = 'https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude='.$lat.'&longitude='.$lng
+            .'&maxradiuskm=500&minmagnitude=3&starttime='.$start.'&orderby=time&limit=5';
+        $body = $this->httpBody($url);
+        if ($body) {
+            $j = json_decode($body, true);
+            foreach (($j['features'] ?? []) as $f) {
+                $pr = $f['properties'] ?? []; $co = $f['geometry']['coordinates'] ?? [];
+                if (count($co) < 2) continue;
+                $dist = $this->distanceKm($lat, $lng, (float) $co[1], (float) $co[0]);
+                $tz = new \DateTimeZone('Asia/Shanghai');
+                $dt = (new \DateTimeImmutable('@'.intdiv((int) $pr['time'], 1000)))->setTimezone($tz);
+                $out[] = ['kind' => '地震', 'text' => '地震 M'.$pr['mag'].' '.($pr['place'] ?? '').' 距此约'.$dist.'公里',
+                    'time' => $dt->format('Y-m-d H:i'), 'source' => 'USGS', 'url' => (string) ($pr['url'] ?? '')];
+            }
+        }
+        @file_put_contents($file, json_encode($out, JSON_UNESCAPED_UNICODE), LOCK_EX);
+        return $out;
     }
     private function weather(): ?array
     {

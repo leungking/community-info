@@ -8,6 +8,7 @@
       .registerSetting(S('marquee_enabled', 'bool', '开启顶部跑马灯', '全站顶部滚动：日期农历北京时间、天气、便民通知。点击进便民信息页。'))
       .registerSetting(S('weather_enabled', 'bool', '开启天气', 'Open-Meteo 实时+今天+明天，按下方坐标。'))
       .registerSetting(S('notices_enabled', 'bool', '开启便民通知', '下方人工录入的停水/停电/燃气/预警，过期自动消失。'))
+      .registerSetting(S('warnings_enabled', 'bool', '开启预警', '台风（距离）、深圳气象预警、周边地震。无则不显示。'))
       .registerSetting(S('speed', 'number', '跑马灯速度（像素/秒）', '默认 60，越大越快。'))
       .registerSetting(S('place_name', 'text', '地点名称', '天气前显示，如小区名。'))
       .registerSetting(S('lat', 'text', '纬度', 'WGS84，如 22.784044。'))

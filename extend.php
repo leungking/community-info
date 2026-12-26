@@ -10,6 +10,7 @@ return [
         ->default('leungking-community-info.marquee_enabled', '1')
         ->default('leungking-community-info.weather_enabled', '1')
         ->default('leungking-community-info.notices_enabled', '1')
+        ->default('leungking-community-info.warnings_enabled', '1')
         ->default('leungking-community-info.speed', '60')
         ->default('leungking-community-info.place_name', '')
         ->default('leungking-community-info.lat', '22.784044')

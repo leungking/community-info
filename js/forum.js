@@ -82,6 +82,11 @@
     });
     return items;
   }
+  function warningItems(j) {
+    return ((j && j.warnings) || []).map(function (w) {
+      return '【' + w.kind + '】' + w.text + (w.time ? ' ' + w.time : '');
+    });
+  }
   function noticeItems(j) {
     return ((j && j.notices) || []).map(function (n) {
       return '【' + n.type + '】' + n.title + (n.expire ? '（至 ' + n.expire + '）' : '');
@@ -125,7 +130,7 @@
       var track = document.getElementById('ci-track');
       if (!track) return;
       var segs = ['<span class="ci-seg" data-ci-clock>' + esc(dateText()) + '</span>'];
-      weatherItems(j).concat(noticeItems(j)).forEach(function (t) {
+      weatherItems(j).concat(warningItems(j)).concat(noticeItems(j)).forEach(function (t) {
         segs.push('<span class="ci-sep">•</span><span class="ci-seg">' + esc(t) + '</span>');
       });
       var half = segs.join('');
@@ -170,6 +175,14 @@
             (d.wind_max != null ? ' · 最大风 ' + esc(windLevel(d.wind_max)) : '') + '</div>';
         });
         html += '<div class="ci-note">数据来源：' + esc(w.source || '') + (w.updated ? ' · 更新：' + esc(String(w.updated).replace('T', ' ')) : '') + '</div></div>';
+      }
+      var warnings = j.warnings || [];
+      if (warnings.length) {
+        html += '<div class="ci-card"><h3>预警</h3>' + warnings.map(function (w) {
+          var t = '【' + esc(w.kind) + '】' + esc(w.text);
+          return '<div>' + (w.url ? '<a href="' + esc(w.url) + '" target="_blank" rel="noopener">' + t + '</a>' : t) +
+            '<div class="ci-note">' + esc(w.source || '') + (w.time ? ' · ' + esc(w.time) : '') + '</div></div>';
+        }).join('') + '</div>';
       }
       var notices = j.notices || [];
       html += '<div class="ci-card"><h3>停水 / 停电 / 燃气 / 预警</h3>';
