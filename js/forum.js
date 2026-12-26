@@ -244,19 +244,15 @@
         if (j.rates.gjj) html += '<div>公积金贷款：首套 5年以下 ' + esc(j.rates.gjj.first_le5) + '% · 5年以上 ' + esc(j.rates.gjj.first_gt5) +
           '%；二套 5年以下 ' + esc(j.rates.gjj.second_le5) + '% · 5年以上 ' + esc(j.rates.gjj.second_gt5) + '%</div>' +
           '<div class="ci-note">数据来源：' + esc(j.rates.gjj.source || '') + '</div>';
-        html += '<div class="ci-links"><a href="/mortgage">房贷计算器</a>' +
-          (links0.gjj ? '<a href="' + esc(links0.gjj) + '" target="_blank" rel="noopener">住房公积金</a>' : '') + '</div></div>';
+        html += '<div class="ci-links"><a href="/mortgage">房贷计算器</a></div></div>';
       }
-      var feedLink = { '卫健委': [links0.health, '深圳卫健委'], '住建局': [links0.housing, '深圳住建局'] };
       var eduFeed = null;
       (j.feeds || []).forEach(function (g) {
         if (g.label === '教育局') { eduFeed = g; return; }
         html += '<div class="ci-card"><h3>' + esc(g.source) + '</h3>' + (g.items || []).map(function (it) {
           return '<div><a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
             (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>';
-        }).join('') +
-          (feedLink[g.label] && feedLink[g.label][0] ? '<div class="ci-links"><a href="' + esc(feedLink[g.label][0]) + '" target="_blank" rel="noopener">' + feedLink[g.label][1] + '</a></div>' : '') +
-          '</div>';
+        }).join('') + '</div>';
       });
       var notices = j.notices || [];
       html += '<div class="ci-card"><h3>停水 / 停电 / 燃气 / 预警</h3>';
@@ -287,7 +283,7 @@
         }).join('') : '') +
         '<div class="ci-links">' +
         (links.education ? '<a href="' + esc(links.education) + '" target="_blank" rel="noopener">宝安教育入学</a>' : '') +
-        (links.education_bureau ? '<a href="' + esc(links.education_bureau) + '" target="_blank" rel="noopener">深圳教育局</a>' : '') +
+        (!eduFeed && links.education_bureau ? '<a href="' + esc(links.education_bureau) + '" target="_blank" rel="noopener">深圳教育局</a>' : '') +
         '</div></div>';
       body.innerHTML = html;
     }).catch(function () {
