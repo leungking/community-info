@@ -35,7 +35,7 @@
       fest = LF[m + '-' + day] || '';
       if (m === 12 && day === monthDays(y, 12)) fest = '除夕';
     }
-    return '农历' + ganzhi + '年' + (isLeap ? '闰' : '') + months[m - 1] + '月' + days[offset] + (fest ? ' ' + fest : '');
+    return ganzhi + '年' + (isLeap ? '闰' : '') + months[m - 1] + '月' + days[offset] + (fest ? ' ' + fest : '');
   }
   function solarFestival(y, mo, d) {
     var SF = { '1-1': '元旦', '2-14': '情人节', '3-8': '妇女节', '3-12': '植树节', '4-1': '愚人节', '5-1': '劳动节', '5-4': '青年节', '6-1': '儿童节', '7-1': '建党节', '8-1': '建军节', '9-10': '教师节', '10-1': '国庆节', '12-25': '圣诞节' };
@@ -61,7 +61,7 @@
     var wd = { Mon: '星期一', Tue: '星期二', Wed: '星期三', Thu: '星期四', Fri: '星期五', Sat: '星期六', Sun: '星期日' }[p.weekday] || '';
     var d = new Date(+p.year, +p.month - 1, +p.day);
     var sf = solarFestival(+p.year, +p.month, +p.day);
-    return lunar(d) + ' 公历' + p.year + '年' + (+p.month) + '月' + (+p.day) + '日' + (sf ? ' ' + sf : '') +
+    return lunar(d) + ' ' + p.year + '年' + (+p.month) + '月' + (+p.day) + '日' + (sf ? ' ' + sf : '') +
       ' ' + wd + ' 北京时间 ' + pad(+p.hour % 24) + ':' + pad(+p.minute) + ':' + pad(+p.second);
   }
   var WMO = { 0: '晴', 1: '晴间多云', 2: '多云', 3: '阴', 45: '雾', 48: '雾', 51: '毛毛雨', 53: '毛毛雨', 55: '毛毛雨', 56: '冻雨', 57: '冻雨', 61: '小雨', 63: '中雨', 65: '大雨', 66: '冻雨', 67: '冻雨', 71: '小雪', 73: '中雪', 75: '大雪', 77: '雪', 80: '阵雨', 81: '阵雨', 82: '暴雨', 85: '阵雪', 86: '阵雪', 95: '雷阵雨', 96: '雷阵雨伴冰雹', 99: '雷阵雨伴冰雹' };
@@ -148,7 +148,7 @@
     '.ci-bar{display:flex;align-items:stretch}' +
     '.ci-label{flex:0 0 auto;padding:0 12px;font-weight:600;border-right:1px solid rgba(128,128,128,.25);background:var(--body-bg,#fff);z-index:2}' +
     '.ci-scroll{flex:1 1 auto;overflow:hidden;position:relative}' +
-    '.ci-track{display:inline-block;white-space:nowrap;will-change:transform;animation:ci-scroll linear infinite}' +
+    '.ci-track{display:inline-block;white-space:nowrap;will-change:transform;animation:ci-scroll 60s linear infinite}' +
     '.ci-bar:hover .ci-track,.ci-bar.ci-paused .ci-track{animation-play-state:paused}' +
     '@keyframes ci-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}' +
     '.ci-seg{padding:0 18px}.ci-sep{opacity:.45}' +
@@ -193,7 +193,28 @@
     tick();
     if (clockTimer) clearInterval(clockTimer);
     clockTimer = setInterval(tick, 1000);
+    function fillMarquee(j) {
+      var track = document.getElementById('ci-track');
+      if (!track) return;
+      var segs = ['<span class="ci-seg" data-ci-clock></span>'];
+      if (j) {
+        weatherItems(j).forEach(function (t) { segs.push('<span class="ci-seg">' + esc(t) + '</span>'); });
+        if (clothingAdvice(j)) segs.push('<span class="ci-seg">' + esc(clothingAdvice(j)) + '</span>');
+        warningItems(j).forEach(function (t) { segs.push('<span class="ci-seg">' + esc(t) + '</span>'); });
+        extraItems(j).forEach(function (t) { segs.push('<span class="ci-seg">' + esc(t) + '</span>'); });
+        noticeItems(j).forEach(function (t) { segs.push('<span class="ci-seg">' + esc(t) + '</span>'); });
+      }
+      var copy = segs.join('<span class="ci-sep">·</span>');
+      track.innerHTML = copy + '<span class="ci-sep">·</span>' + copy + '<span class="ci-sep">·</span>';
+      tick();
+      var speed = parseFloat(attr('infoSpeed')) || 60;
+      requestAnimationFrame(function () {
+        var half = track.scrollWidth / 2;
+        if (half > 0 && speed > 0) track.style.animationDuration = (half / speed) + 's';
+      });
+    }
     loadData().then(function (j) {
+      fillMarquee(j);
       var body = document.getElementById('ci-page-body');
       if (!body) return;
       var html = ''; var links = j.links || {};
@@ -295,7 +316,7 @@
         (links.metro ? '<a href="' + esc(links.metro) + '" target="_blank" rel="noopener">深圳地铁</a>' : '') +
         '</div></div>';
       body.innerHTML = html;
-    }).catch(function () { /* clock only */ });
+    }).catch(function () { fillMarquee(null); });
   }
   function renderPage(container) {
     if (!container || container.dataset.ciDone) return;
