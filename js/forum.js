@@ -212,7 +212,7 @@
             (j.air.us_aqi != null ? ' · AQI ' + Math.round(j.air.us_aqi) : '') + '</div>';
         }
         html += '<div class="ci-note">数据来源：' + esc(w.source || '') + (w.updated ? ' · 更新：' + esc(String(w.updated).replace('T', ' ')) : '') + '</div>' +
-          (links.weather ? '<div class="ci-links"><a href="' + esc(links.weather) + '" target="_blank" rel="noopener">气象预警</a></div>' : '') + '</div>';
+          '<div class="ci-links">' + (links.weather ? '<a href="' + esc(links.weather) + '" target="_blank" rel="noopener">气象预警</a>' : '') + '<a href="https://typhoon.nmc.cn/web.html" target="_blank" rel="noopener">台风路径</a></div></div>';
       }
       // 预警
       var warnings = j.warnings || [];
