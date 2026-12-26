@@ -25,7 +25,27 @@
     if (offset < 0) { offset += temp; m--; }
     var months = ['正','二','三','四','五','六','七','八','九','十','冬','腊'];
     var days = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
-    return '农历' + (isLeap ? '闰' : '') + months[m - 1] + '月' + days[offset];
+    var stems = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+    var branches = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+    var ganzhi = stems[(y - 4) % 10] + branches[(y - 4) % 12];
+    var day = offset + 1;
+    var fest = '';
+    if (!isLeap) {
+      var LF = { '1-1': '春节', '1-15': '元宵节', '2-2': '龙抬头', '3-3': '上巳节', '5-5': '端午节', '7-7': '七夕', '7-15': '中元节', '8-15': '中秋节', '9-9': '重阳节', '10-1': '寒衣节', '12-8': '腊八节', '12-23': '小年' };
+      fest = LF[m + '-' + day] || '';
+      if (m === 12 && day === monthDays(y, 12)) fest = '除夕';
+    }
+    return '农历' + ganzhi + '年' + (isLeap ? '闰' : '') + months[m - 1] + '月' + days[offset] + (fest ? ' ' + fest : '');
+  }
+  function solarFestival(y, mo, d) {
+    var SF = { '1-1': '元旦', '2-14': '情人节', '3-8': '妇女节', '3-12': '植树节', '4-1': '愚人节', '5-1': '劳动节', '5-4': '青年节', '6-1': '儿童节', '7-1': '建党节', '8-1': '建军节', '9-10': '教师节', '10-1': '国庆节', '12-25': '圣诞节' };
+    var f = SF[mo + '-' + d] || '';
+    var yy = y % 100;
+    var qingming = Math.floor(yy * 0.2422 + 4.81) - Math.floor(yy / 4);
+    var dongzhi = Math.floor(yy * 0.2422 + 21.94) - Math.floor(yy / 4);
+    if (mo === 4 && d === qingming) f = '清明节';
+    if (mo === 12 && d === dongzhi) f = '冬至';
+    return f;
   }
   function beijingParts() {
     var parts = {};
@@ -40,8 +60,9 @@
     var p = beijingParts();
     var wd = { Mon: '星期一', Tue: '星期二', Wed: '星期三', Thu: '星期四', Fri: '星期五', Sat: '星期六', Sun: '星期日' }[p.weekday] || '';
     var d = new Date(+p.year, +p.month - 1, +p.day);
-    return p.year + '年' + (+p.month) + '月' + (+p.day) + '日 ' + wd + ' ' + lunar(d) +
-      ' 北京时间 ' + pad(+p.hour % 24) + ':' + pad(+p.minute) + ':' + pad(+p.second);
+    var sf = solarFestival(+p.year, +p.month, +p.day);
+    return lunar(d) + ' 公历' + p.year + '年' + (+p.month) + '月' + (+p.day) + '日' + (sf ? ' ' + sf : '') +
+      ' ' + wd + ' 北京时间 ' + pad(+p.hour % 24) + ':' + pad(+p.minute) + ':' + pad(+p.second);
   }
   var WMO = { 0: '晴', 1: '晴间多云', 2: '多云', 3: '阴', 45: '雾', 48: '雾', 51: '毛毛雨', 53: '毛毛雨', 55: '毛毛雨', 56: '冻雨', 57: '冻雨', 61: '小雨', 63: '中雨', 65: '大雨', 66: '冻雨', 67: '冻雨', 71: '小雪', 73: '中雪', 75: '大雪', 77: '雪', 80: '阵雨', 81: '阵雨', 82: '暴雨', 85: '阵雪', 86: '阵雪', 95: '雷阵雨', 96: '雷阵雨伴冰雹', 99: '雷阵雨伴冰雹' };
   function wmo(c) { return WMO[c] || '天气'; }
@@ -194,7 +215,7 @@
       if (w) {
         var c = w.current || {};
         html += '<div class="ci-card">' +
-          '<div class="ci-big">' + esc(wmo(c.code)) + ' ' + esc(num(c.temp, '℃')) + '</div>' +
+          '<h3>' + esc(wmo(c.code)) + ' ' + esc(num(c.temp, '℃')) + '</h3>' +
           '<div>体感 ' + esc(num(c.feels, '℃')) + ' · 湿度 ' + esc(c.humidity != null ? Math.round(c.humidity) + '%' : '') +
           ' · ' + esc(windDir(c.wind_dir)) + esc(windLevel(c.wind)) +
           (c.precip > 0 ? ' · 降雨 ' + esc(num(c.precip, 'mm')) : '') + '</div>';
@@ -296,7 +317,7 @@
       if (w) {
         var c = w.current || {};
         html += '<div class="ci-card">' +
-          '<div class="ci-big">' + esc(wmo(c.code)) + ' ' + esc(num(c.temp, '℃')) + '</div>' +
+          '<h3>' + esc(wmo(c.code)) + ' ' + esc(num(c.temp, '℃')) + '</h3>' +
           '<div>体感 ' + esc(num(c.feels, '℃')) + ' · 湿度 ' + esc(c.humidity != null ? Math.round(c.humidity) + '%' : '') +
           ' · ' + esc(windDir(c.wind_dir)) + esc(windLevel(c.wind)) +
           (c.precip > 0 ? ' · 降雨 ' + esc(num(c.precip, 'mm')) : '') + '</div>';
