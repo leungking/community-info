@@ -126,10 +126,10 @@
   function extraItems(j) {
     var items = [];
     if (j.air && j.air.pm25 != null) items.push('空气 PM2.5 ' + Math.round(j.air.pm25) + ' ' + pmLevel(j.air.pm25));
-    if (j.rates && j.rates.lpr) items.push('LPR 1年期 ' + j.rates.lpr.y1 + '% 5年期以上 ' + j.rates.lpr.y5 + '%');
+    if (j.rates && j.rates.lpr) items.push('贷款市场报价利率（LPR）1年期 ' + j.rates.lpr.y1 + '% 5年期以上 ' + j.rates.lpr.y5 + '%');
     if (j.rates && j.rates.gjj) items.push('公积金贷款利率 首套 ' + j.rates.gjj.first_gt5 + '% 二套 ' + j.rates.gjj.second_gt5 + '%（5年以上）');
     (j.feeds || []).forEach(function (g) {
-      (g.items || []).forEach(function (it) { if (it.recent) items.push('【' + g.label + '】' + it.title); });
+      (g.items || []).forEach(function (it) { if (it.recent) items.push('【' + ({'教育局':'深圳市教育局','机场':'深圳宝安国际机场','巴士集团':'深圳巴士集团股份有限公司','卫健委':'深圳市卫生健康委员会','住建局':'深圳市住房和建设局','公积金':'深圳市住房公积金管理中心','医保局':'深圳市医疗保障局','人社局':'深圳市人力资源和社会保障局','广东教育厅':'广东省教育厅'}[g.label] || g.label) + '】' + it.title); });
     });
     return items;
   }
@@ -272,7 +272,7 @@
             (j.air.us_aqi != null ? ' · AQI ' + Math.round(j.air.us_aqi) : '') + '</div>';
         }
         html += '<div class="ci-note">数据来源：' + esc(w.source || '') + (w.updated ? ' · 更新：' + esc(String(w.updated).replace('T', ' ')) : '') + '</div>' +
-          '<div class="ci-links">' + (links.weather ? '<a href="' + esc(links.weather) + '" target="_blank" rel="noopener">气象预警</a>' : '') + '<a href="https://typhoon.nmc.cn/web.html" target="_blank" rel="noopener">台风路径</a></div></div>';
+          '<div class="ci-links">' + (links.weather ? '<a href="' + esc(links.weather) + '" target="_blank" rel="noopener">深圳市气象局气象预警</a>' : '') + '<a href="https://typhoon.nmc.cn/web.html" target="_blank" rel="noopener">中央气象台台风网</a></div></div>';
       }
       // 预警
       var warnings = j.warnings || [];
@@ -295,14 +295,14 @@
         html += '<div>暂无</div>';
       }
       html += '<div class="ci-links">' +
-        (links.water ? '<a href="' + esc(links.water) + '" target="_blank" rel="noopener">停水查询</a>' : '') +
-        (links.power ? '<a href="' + esc(links.power) + '" target="_blank" rel="noopener">停电查询</a>' : '') +
-        (links.gas ? '<a href="' + esc(links.gas) + '" target="_blank" rel="noopener">停气查询</a>' : '') +
+        (links.water ? '<a href="' + esc(links.water) + '" target="_blank" rel="noopener">深圳市水务（集团）有限公司停水查询</a>' : '') +
+        (links.power ? '<a href="' + esc(links.power) + '" target="_blank" rel="noopener">中国南方电网深圳供电局停电查询</a>' : '') +
+        (links.gas ? '<a href="' + esc(links.gas) + '" target="_blank" rel="noopener">深圳市燃气集团股份有限公司停气查询</a>' : '') +
         '</div></div>';
       // 房贷利率
       if (j.rates && (j.rates.lpr || j.rates.gjj)) {
         html += '<div class="ci-card"><h3>房贷利率</h3>';
-        if (j.rates.lpr) html += '<div>商业贷款 LPR：1年期 ' + esc(j.rates.lpr.y1) + '% · 5年期以上 ' + esc(j.rates.lpr.y5) + '%（加点以银行为准）</div>' +
+        if (j.rates.lpr) html += '<div>商业贷款贷款市场报价利率（LPR）：1年期 ' + esc(j.rates.lpr.y1) + '% · 5年期以上 ' + esc(j.rates.lpr.y5) + '%（加点以银行为准）</div>' +
           '<div class="ci-note">数据来源：' + esc(j.rates.lpr.source || '') + (j.rates.lpr.date ? ' · ' + esc(j.rates.lpr.date) : '') + '</div>';
         if (j.rates.gjj) html += '<div>公积金贷款：首套 5年以下 ' + esc(j.rates.gjj.first_le5) + '% · 5年以上 ' + esc(j.rates.gjj.first_gt5) +
           '%；二套 5年以下 ' + esc(j.rates.gjj.second_le5) + '% · 5年以上 ' + esc(j.rates.gjj.second_gt5) + '%</div>' +
@@ -311,39 +311,39 @@
       }
       // 住建/公积金 → 卫健 → 医保社保
       html += feedCard('住建局', links.housing, '深圳市住房和建设局');
-      html += feedCard('公积金', links.gjj, '住房公积金专题');
+      html += feedCard('公积金', links.gjj, '深圳市住房和建设局住房公积金专题');
       html += feedCard('卫健委', '', '');
       html += feedCard('医保局', '', '');
       html += feedCard('人社局', '', '');
       // 教育（广东教育厅 + 深圳教育局通知合并倒序，宝安教育链接）
       var eduItems = [];
-      ['广东教育厅', '教育局'].forEach(function (lb) { var g = feeds[lb]; (g ? g.items || [] : []).forEach(function (it) { eduItems.push({ lb: lb, it: it }); }); });
+      ['广东教育厅', '教育局'].forEach(function (lb) { var g = feeds[lb]; (g ? g.items || [] : []).forEach(function (it) { eduItems.push({ lb: lb === '教育局' ? '深圳市教育局' : (lb === '广东教育厅' ? '广东省教育厅' : lb), it: it }); }); });
       eduItems.sort(function (a, b) { return String(b.it.date || '').localeCompare(String(a.it.date || '')); });
       html += '<div class="ci-card"><h3>教育</h3>' +
         eduItems.map(function (x) { var it = x.it;
           return '<div>【' + x.lb + '】<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
             (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>'; }).join('') +
         '<div class="ci-links">' +
-        (links.education ? '<a href="' + esc(links.education) + '" target="_blank" rel="noopener">宝安教育</a>' : '') +
-        (!feeds['教育局'] && links.education_bureau ? '<a href="' + esc(links.education_bureau) + '" target="_blank" rel="noopener">深圳教育局</a>' : '') +
-        (!feeds['广东教育厅'] && links.gd_education ? '<a href="' + esc(links.gd_education) + '" target="_blank" rel="noopener">广东教育厅</a>' : '') +
+        (links.education ? '<a href="' + esc(links.education) + '" target="_blank" rel="noopener">深圳市宝安区教育局</a>' : '') +
+        (!feeds['教育局'] && links.education_bureau ? '<a href="' + esc(links.education_bureau) + '" target="_blank" rel="noopener">深圳市教育局</a>' : '') +
+        (!feeds['广东教育厅'] && links.gd_education ? '<a href="' + esc(links.gd_education) + '" target="_blank" rel="noopener">广东省教育厅</a>' : '') +
         '</div></div>';
       // 出行
       var travelItems = [];
-      ['巴士集团', '机场'].forEach(function (lb) { var g = feeds[lb]; (g ? g.items || [] : []).forEach(function (it) { travelItems.push({ lb: lb, it: it }); }); });
+      ['巴士集团', '机场'].forEach(function (lb) { var g = feeds[lb]; (g ? g.items || [] : []).forEach(function (it) { travelItems.push({ lb: lb === '机场' ? '深圳宝安国际机场' : (lb === '巴士集团' ? '深圳巴士集团股份有限公司' : lb), it: it }); }); });
       travelItems.sort(function (a, b) { return String(b.it.date || '').localeCompare(String(a.it.date || '')); });
       html += '<div class="ci-card"><h3>出行</h3>' +
         travelItems.map(function (x) { var it = x.it;
           return '<div>【' + x.lb + '】<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
             (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>'; }).join('') +
         '<div class="ci-links">' +
-        (links.traffic ? '<a href="' + esc(links.traffic) + '" target="_blank" rel="noopener">深圳交警</a>' : '') +
-        (links.metro ? '<a href="' + esc(links.metro) + '" target="_blank" rel="noopener">深圳地铁</a>' : '') +
-        (links.bus_group ? '<a href="' + esc(links.bus_group) + '" target="_blank" rel="noopener">深圳巴士集团</a>' : '') +
-        (links.east_bus ? '<a href="' + esc(links.east_bus) + '" target="_blank" rel="noopener">东部公交</a>' : '') +
-        (links.west_bus ? '<a href="' + esc(links.west_bus) + '" target="_blank" rel="noopener">西部公汽</a>' : '') +
-        (links.airport ? '<a href="' + esc(links.airport) + '" target="_blank" rel="noopener">深圳机场</a>' : '') +
-        (links.railway ? '<a href="' + esc(links.railway) + '" target="_blank" rel="noopener">铁路12306</a>' : '') +
+        (links.traffic ? '<a href="' + esc(links.traffic) + '" target="_blank" rel="noopener">深圳市公安局交通警察局</a>' : '') +
+        (links.metro ? '<a href="' + esc(links.metro) + '" target="_blank" rel="noopener">深圳市地铁集团有限公司</a>' : '') +
+        (links.bus_group ? '<a href="' + esc(links.bus_group) + '" target="_blank" rel="noopener">深圳巴士集团股份有限公司</a>' : '') +
+        (links.east_bus ? '<a href="' + esc(links.east_bus) + '" target="_blank" rel="noopener">深圳市东部公共交通有限公司</a>' : '') +
+        (links.west_bus ? '<a href="' + esc(links.west_bus) + '" target="_blank" rel="noopener">深圳市西部公共汽车有限公司</a>' : '') +
+        (links.airport ? '<a href="' + esc(links.airport) + '" target="_blank" rel="noopener">深圳市机场（集团）有限公司</a>' : '') +
+        (links.railway ? '<a href="' + esc(links.railway) + '" target="_blank" rel="noopener">中国铁路客户服务中心12306</a>' : '') +
         '</div></div>';
       body.innerHTML = html;
     }).catch(function () { fillMarquee(null); });
