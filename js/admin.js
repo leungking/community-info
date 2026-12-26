@@ -1,0 +1,23 @@
+(function () {
+  var app = flarum.reg.get('core', 'admin/app');
+  app.initializers.add('leungking-community-info-admin', function () {
+    var S = function (key, type, label, help) {
+      return { setting: 'leungking-community-info.' + key, type: type, label: label, help: help };
+    };
+    app.registry.for('leungking-community-info')
+      .registerSetting(S('marquee_enabled', 'bool', '开启顶部跑马灯', '全站顶部滚动：日期农历北京时间、天气、便民通知。点击进便民信息页。'))
+      .registerSetting(S('weather_enabled', 'bool', '开启天气', 'Open-Meteo 实时+今天+明天，按下方坐标。'))
+      .registerSetting(S('notices_enabled', 'bool', '开启便民通知', '下方人工录入的停水/停电/燃气/预警，过期自动消失。'))
+      .registerSetting(S('speed', 'number', '跑马灯速度（像素/秒）', '默认 60，越大越快。'))
+      .registerSetting(S('place_name', 'text', '地点名称', '天气前显示，如小区名。'))
+      .registerSetting(S('lat', 'text', '纬度', 'WGS84，如 22.784044。'))
+      .registerSetting(S('lng', 'text', '经度', 'WGS84，如 113.819958。'))
+      .registerSetting(S('cache_minutes', 'number', '天气缓存（分钟）', '默认 30。'))
+      .registerSetting(S('notices', 'textarea', '便民通知录入', '一行一条：类型|标题|到期时间(可选,YYYY-MM-DD HH:MM)|链接(可选)。例：停水|3栋停水抢修|2026-12-28 18:00|'))
+      .registerSetting(S('water_url', 'text', '停水查询链接', '官方链接。'))
+      .registerSetting(S('power_url', 'text', '停电查询链接', '官方链接。'))
+      .registerSetting(S('gas_url', 'text', '停气查询链接', '官方链接。'))
+      .registerSetting(S('weather_url', 'text', '气象预警链接', '官方链接。'));
+  });
+})();
+module.exports = {};

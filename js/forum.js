@@ -1,0 +1,218 @@
+(function () {
+  function payload() { try { return JSON.parse(document.getElementById('flarum-json-payload').textContent) || {}; } catch (e) { return {}; } }
+  function attr(n) { var p = payload(); var r = (p.resources || [])[0] || {}; return (r.attributes && r.attributes[n]) || ''; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // --- Lunar calendar (local algorithm, 1900-2100) ---
+  var LUNAR_INFO = [0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06aa0,0x1a6c4,0x0aae0,0x0a2e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,0x0d520];
+  function lunarYearDays(y) { var i, s = 348; for (i = 0x8000; i > 0x8; i >>= 1) s += (LUNAR_INFO[y - 1900] & i) ? 1 : 0; return s + leapDays(y); }
+  function leapMonth(y) { return LUNAR_INFO[y - 1900] & 0xf; }
+  function leapDays(y) { if (leapMonth(y)) return (LUNAR_INFO[y - 1900] & 0x10000) ? 30 : 29; return 0; }
+  function monthDays(y, m) { return (LUNAR_INFO[y - 1900] & (0x10000 >> m)) ? 30 : 29; }
+  function lunar(date) {
+    var base = Date.UTC(1900, 0, 31);
+    var offset = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - base) / 86400000);
+    var y, temp = 0;
+    for (y = 1900; y < 2101 && offset > 0; y++) { temp = lunarYearDays(y); offset -= temp; }
+    if (offset < 0) { offset += temp; y--; }
+    var leap = leapMonth(y), isLeap = false, m;
+    for (m = 1; m < 13 && offset > 0; m++) {
+      if (leap > 0 && m === leap + 1 && !isLeap) { m--; isLeap = true; temp = leapDays(y); }
+      else temp = monthDays(y, m);
+      if (isLeap && m === leap + 1) isLeap = false;
+      offset -= temp;
+    }
+    if (offset === 0 && leap > 0 && m === leap + 1) { if (isLeap) isLeap = false; else { isLeap = true; m--; } }
+    if (offset < 0) { offset += temp; m--; }
+    var months = ['正','二','三','四','五','六','七','八','九','十','冬','腊'];
+    var days = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+    return '农历' + (isLeap ? '闰' : '') + months[m - 1] + '月' + days[offset];
+  }
+  function beijingParts() {
+    var parts = {};
+    try {
+      new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, weekday: 'short' })
+        .formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
+    } catch (e) { var d = new Date(); parts = { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes(), second: d.getSeconds(), weekday: '' }; }
+    return parts;
+  }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function dateText() {
+    var p = beijingParts();
+    var wd = { Mon: '星期一', Tue: '星期二', Wed: '星期三', Thu: '星期四', Fri: '星期五', Sat: '星期六', Sun: '星期日' }[p.weekday] || '';
+    var d = new Date(+p.year, +p.month - 1, +p.day);
+    return p.year + '年' + (+p.month) + '月' + (+p.day) + '日 ' + wd + ' ' + lunar(d) +
+      ' 北京时间 ' + pad(+p.hour % 24) + ':' + pad(+p.minute) + ':' + pad(+p.second);
+  }
+  var WMO = { 0: '晴', 1: '晴间多云', 2: '多云', 3: '阴', 45: '雾', 48: '雾', 51: '毛毛雨', 53: '毛毛雨', 55: '毛毛雨', 56: '冻雨', 57: '冻雨', 61: '小雨', 63: '中雨', 65: '大雨', 66: '冻雨', 67: '冻雨', 71: '小雪', 73: '中雪', 75: '大雪', 77: '雪', 80: '阵雨', 81: '阵雨', 82: '暴雨', 85: '阵雪', 86: '阵雪', 95: '雷阵雨', 96: '雷阵雨伴冰雹', 99: '雷阵雨伴冰雹' };
+  function wmo(c) { return WMO[c] || '天气'; }
+  function windDir(deg) {
+    if (deg == null) return '';
+    var dirs = ['北风','东北风','东风','东南风','南风','西南风','西风','西北风'];
+    return dirs[Math.round(deg / 45) % 8];
+  }
+  function windLevel(kmh) {
+    if (kmh == null) return '';
+    var lv = [1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118];
+    for (var i = 0; i < lv.length; i++) if (kmh < lv[i]) return i + '级';
+    return '12级以上';
+  }
+  function num(v, unit) { return v == null ? '' : (Math.round(v * 10) / 10) + unit; }
+  var dataCache = null, dataPromise = null;
+  function loadData() {
+    if (dataCache) return Promise.resolve(dataCache);
+    if (!dataPromise) dataPromise = fetch('/api/hooey/info').then(function (r) { return r.json(); }).then(function (j) { dataCache = j; return j; });
+    return dataPromise;
+  }
+  function weatherItems(j) {
+    var items = [];
+    var w = j && j.weather;
+    if (!w) return items;
+    var place = j.place || '';
+    var c = w.current || {};
+    items.push((place ? place + ' ' : '') + wmo(c.code) + ' ' + num(c.temp, '℃') +
+      (c.feels != null ? ' 体感' + num(c.feels, '℃') : '') +
+      (c.humidity != null ? ' 湿度' + Math.round(c.humidity) + '%' : '') +
+      (c.wind != null ? ' ' + windDir(c.wind_dir) + windLevel(c.wind) : '') +
+      (c.precip > 0 ? ' 降雨' + num(c.precip, 'mm') : ''));
+    var labels = ['今天', '明天'];
+    (w.daily || []).forEach(function (d, i) {
+      items.push(labels[i] + ' ' + wmo(d.code) + ' ' + num(d.min, '') + '~' + num(d.max, '℃') +
+        (d.rain_prob != null ? ' 降雨概率' + Math.round(d.rain_prob) + '%' : '') +
+        (d.wind_max != null ? ' 最大风' + windLevel(d.wind_max) : ''));
+    });
+    return items;
+  }
+  function noticeItems(j) {
+    return ((j && j.notices) || []).map(function (n) {
+      return '【' + n.type + '】' + n.title + (n.expire ? '（至 ' + n.expire + '）' : '');
+    });
+  }
+  var CSS = '.ci-bar{position:relative;overflow:hidden;background:var(--body-bg,#fff);border-bottom:1px solid rgba(128,128,128,.25);font-size:14px;line-height:36px;height:36px;cursor:pointer}' +
+    '.ci-track{display:inline-block;white-space:nowrap;will-change:transform;animation:ci-scroll linear infinite}' +
+    '.ci-bar:hover .ci-track,.ci-bar.ci-paused .ci-track{animation-play-state:paused}' +
+    '@keyframes ci-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}' +
+    '.ci-seg{padding:0 18px}.ci-sep{opacity:.45}' +
+    '.ci-wrap{max-width:860px;margin:0 auto;padding:16px}' +
+    '.ci-card{border:1px solid rgba(128,128,128,.3);border-radius:12px;padding:16px;margin:12px 0}' +
+    '.ci-card h3{margin:0 0 10px}.ci-note{opacity:.75;font-size:13px}' +
+    '.ci-links a{display:inline-block;margin:4px 8px 4px 0;padding:8px 14px;border:1px solid rgba(128,128,128,.4);border-radius:999px}' +
+    '.ci-big{font-size:20px;font-weight:600}';
+  function ensureCss() {
+    if (document.getElementById('ci-css')) return;
+    var s = document.createElement('style'); s.id = 'ci-css'; s.textContent = CSS; document.head.appendChild(s);
+  }
+  var clockTimer = null;
+  function injectBar() {
+    if (String(attr('infoMarqueeEnabled')) === '0') return;
+    if (document.getElementById('ci-bar')) return;
+    var header = document.querySelector('header.App-header, header#header, .App-header');
+    if (!header || !header.parentNode) return;
+    ensureCss();
+    var bar = document.createElement('div');
+    bar.id = 'ci-bar'; bar.className = 'ci-bar'; bar.title = '便民信息';
+    bar.innerHTML = '<div class="ci-track" id="ci-track"><span class="ci-seg" data-ci-clock></span></div>';
+    header.parentNode.insertBefore(bar, header.nextSibling);
+    bar.addEventListener('click', function () { window.location.href = '/info'; });
+    bar.addEventListener('touchstart', function () { bar.classList.add('ci-paused'); }, { passive: true });
+    bar.addEventListener('touchend', function () { setTimeout(function () { bar.classList.remove('ci-paused'); }, 3000); }, { passive: true });
+    function tick() {
+      document.querySelectorAll('[data-ci-clock]').forEach(function (el) { el.textContent = dateText(); });
+    }
+    tick();
+    if (clockTimer) clearInterval(clockTimer);
+    clockTimer = setInterval(tick, 1000);
+    loadData().then(function (j) {
+      var track = document.getElementById('ci-track');
+      if (!track) return;
+      var segs = ['<span class="ci-seg" data-ci-clock>' + esc(dateText()) + '</span>'];
+      weatherItems(j).concat(noticeItems(j)).forEach(function (t) {
+        segs.push('<span class="ci-sep">•</span><span class="ci-seg">' + esc(t) + '</span>');
+      });
+      var half = segs.join('');
+      track.innerHTML = half + half;
+      var speed = parseFloat(attr('infoSpeed')) || 60;
+      requestAnimationFrame(function () {
+        var w = track.scrollWidth / 2;
+        track.style.animationDuration = Math.max(10, w / speed) + 's';
+      });
+      tick();
+    }).catch(function () { /* clock only */ });
+  }
+  function renderPage(container) {
+    if (!container || container.dataset.ciDone) return;
+    if (window.location.pathname.replace(/\/$/, '') !== '/info') return;
+    container.dataset.ciDone = '1';
+    ensureCss();
+    container.innerHTML = '<div class="ci-wrap"><h2>便民信息</h2>' +
+      '<div class="ci-card"><div class="ci-big" data-ci-clock>' + esc(dateText()) + '</div></div>' +
+      '<div id="ci-page-body"><div class="ci-card">加载中…</div></div></div>';
+    if (clockTimer) clearInterval(clockTimer);
+    clockTimer = setInterval(function () {
+      document.querySelectorAll('[data-ci-clock]').forEach(function (el) { el.textContent = dateText(); });
+    }, 1000);
+    loadData().then(function (j) {
+      var body = document.getElementById('ci-page-body');
+      if (!body) return;
+      var html = '';
+      var w = j.weather;
+      if (w) {
+        var c = w.current || {};
+        html += '<div class="ci-card"><h3>' + esc(j.place || '') + '天气</h3>' +
+          '<div class="ci-big">' + esc(wmo(c.code)) + ' ' + esc(num(c.temp, '℃')) + '</div>' +
+          '<div>体感 ' + esc(num(c.feels, '℃')) + ' · 湿度 ' + esc(c.humidity != null ? Math.round(c.humidity) + '%' : '') +
+          ' · ' + esc(windDir(c.wind_dir)) + esc(windLevel(c.wind)) +
+          (c.precip > 0 ? ' · 降雨 ' + esc(num(c.precip, 'mm')) : '') + '</div>';
+        var labels = ['今天', '明天'];
+        (w.daily || []).forEach(function (d, i) {
+          html += '<div>' + labels[i] + ' ' + esc(wmo(d.code)) + ' ' + esc(num(d.min, '')) + '~' + esc(num(d.max, '℃')) +
+            (d.rain_prob != null ? ' · 降雨概率 ' + Math.round(d.rain_prob) + '%' : '') +
+            (d.rain_sum > 0 ? ' · 雨量 ' + esc(num(d.rain_sum, 'mm')) : '') +
+            (d.wind_max != null ? ' · 最大风 ' + esc(windLevel(d.wind_max)) : '') + '</div>';
+        });
+        html += '<div class="ci-note">数据来源：' + esc(w.source || '') + (w.updated ? ' · 更新：' + esc(String(w.updated).replace('T', ' ')) : '') + '</div></div>';
+      }
+      var notices = j.notices || [];
+      html += '<div class="ci-card"><h3>停水 / 停电 / 燃气 / 预警</h3>';
+      if (notices.length) {
+        html += notices.map(function (n) {
+          var t = '【' + esc(n.type) + '】' + esc(n.title) + (n.expire ? '（至 ' + esc(n.expire) + '）' : '');
+          return '<div>' + (n.url ? '<a href="' + esc(n.url) + '" target="_blank" rel="noopener">' + t + '</a>' : t) + '</div>';
+        }).join('');
+      } else {
+        html += '<div>暂无</div>';
+      }
+      var links = j.links || {};
+      html += '<div class="ci-links">' +
+        (links.water ? '<a href="' + esc(links.water) + '" target="_blank" rel="noopener">停水查询</a>' : '') +
+        (links.power ? '<a href="' + esc(links.power) + '" target="_blank" rel="noopener">停电查询</a>' : '') +
+        (links.gas ? '<a href="' + esc(links.gas) + '" target="_blank" rel="noopener">停气查询</a>' : '') +
+        (links.weather ? '<a href="' + esc(links.weather) + '" target="_blank" rel="noopener">气象预警</a>' : '') +
+        '</div></div>';
+      body.innerHTML = html;
+    }).catch(function () {
+      var body = document.getElementById('ci-page-body');
+      if (body) body.innerHTML = '<div class="ci-card">加载失败</div>';
+    });
+  }
+  try {
+    var reg = window.flarum && window.flarum.reg;
+    var appMod = reg && reg.get('core', 'forum/app');
+    var compMod = reg && reg.get('core', 'common/Component');
+    var flarumApp = appMod && (appMod.default || appMod);
+    var BaseComponent = compMod && (compMod.default || compMod);
+    if (flarumApp && flarumApp.initializers && BaseComponent) {
+      flarumApp.initializers.add('leungking-community-info', function () {
+        class InfoPage extends BaseComponent {
+          view() { return window.m('div', { oncreate: function (vnode) { renderPage(vnode.dom); } }); }
+        }
+        flarumApp.routes['hooey.info'] = { path: '/info', component: InfoPage };
+      });
+    }
+  } catch (e) { /* never break boot */ }
+  function init() {
+    injectBar();
+    new MutationObserver(function () { injectBar(); }).observe(document.body, { childList: true, subtree: false });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+module.exports = {};
