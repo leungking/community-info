@@ -307,9 +307,17 @@
       // 出行
       html += '<div class="ci-card"><h3>出行</h3>' +
         '<div>' + (j.restriction && j.restriction.workday ? '今日外地车牌限行 7:00-9:00、17:30-19:30（法定节假日除外）' : '今日外地车牌不限行') + '</div>' +
+        ['巴士集团', '机场'].map(function (lb) { var g = feeds[lb]; return g ? (g.items || []).map(function (it) {
+          return '<div>【' + lb + '】<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
+            (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>'; }).join('') : ''; }).join('') +
         '<div class="ci-links">' +
         (links.traffic ? '<a href="' + esc(links.traffic) + '" target="_blank" rel="noopener">深圳交警</a>' : '') +
         (links.metro ? '<a href="' + esc(links.metro) + '" target="_blank" rel="noopener">深圳地铁</a>' : '') +
+        (links.bus_group ? '<a href="' + esc(links.bus_group) + '" target="_blank" rel="noopener">深圳巴士集团</a>' : '') +
+        (links.east_bus ? '<a href="' + esc(links.east_bus) + '" target="_blank" rel="noopener">东部公交</a>' : '') +
+        (links.west_bus ? '<a href="' + esc(links.west_bus) + '" target="_blank" rel="noopener">西部公汽</a>' : '') +
+        (links.airport ? '<a href="' + esc(links.airport) + '" target="_blank" rel="noopener">深圳机场</a>' : '') +
+        (links.railway ? '<a href="' + esc(links.railway) + '" target="_blank" rel="noopener">铁路12306</a>' : '') +
         '</div></div>';
       body.innerHTML = html;
     }).catch(function () { fillMarquee(null); });
@@ -400,6 +408,11 @@
         '<div class="ci-links">' +
         (links.traffic ? '<a href="' + esc(links.traffic) + '" target="_blank" rel="noopener">深圳交警</a>' : '') +
         (links.metro ? '<a href="' + esc(links.metro) + '" target="_blank" rel="noopener">深圳地铁</a>' : '') +
+        (links.bus_group ? '<a href="' + esc(links.bus_group) + '" target="_blank" rel="noopener">深圳巴士集团</a>' : '') +
+        (links.east_bus ? '<a href="' + esc(links.east_bus) + '" target="_blank" rel="noopener">东部公交</a>' : '') +
+        (links.west_bus ? '<a href="' + esc(links.west_bus) + '" target="_blank" rel="noopener">西部公汽</a>' : '') +
+        (links.airport ? '<a href="' + esc(links.airport) + '" target="_blank" rel="noopener">深圳机场</a>' : '') +
+        (links.railway ? '<a href="' + esc(links.railway) + '" target="_blank" rel="noopener">铁路12306</a>' : '') +
         '</div></div>';
       html += '<div class="ci-card"><h3>入学教育</h3>' +
         (eduFeed ? (eduFeed.items || []).map(function (it) {
