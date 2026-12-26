@@ -139,7 +139,7 @@
     });
   }
   var CSS = '.ci-bar{position:relative;overflow:hidden;z-index:90}' +
-    '.ci-bar.ci-sticky{position:fixed;left:0;right:0;top:52px;z-index:990}' +
+    '.ci-bar.ci-sticky{position:fixed;left:0;right:0;top:52px;z-index:1002}' +
     '.ci-spacer{height:36px}html.ci-has-bar body{padding-top:36px}body:has(#app.drawerOpen) .ci-bar{display:none}html.ci-has-bar body:has(#app.drawerOpen){padding-top:0}' +
     '@media (max-width:767px){.ci-bar{height:32px;line-height:32px;font-size:13px}.ci-bar.ci-sticky{top:46px}.ci-spacer{height:32px}html.ci-has-bar body{padding-top:32px}}' +
     '.ci-bar{background:var(--body-bg,#fff);border-bottom:1px solid rgba(128,128,128,.25);font-size:14px;line-height:36px;height:36px;cursor:pointer}' +
@@ -178,11 +178,25 @@
       document.documentElement.classList.add('ci-has-bar');
       var place = function () {
         var nav = document.querySelector('.App-navigation');
-        var navH = (nav && getComputedStyle(nav).display !== 'none') ? nav.offsetHeight : 0; var h = window.innerWidth <= 767 ? (navH || 46) : Math.max(header.offsetHeight || 0, navH);
+        var h = 0;
+        if (nav && getComputedStyle(nav).display !== 'none') {
+          var r = nav.getBoundingClientRect();
+          if (r.bottom > 0 && r.top < 120) h = Math.max(h, r.bottom);
+        }
+        if (window.innerWidth > 767 && header) {
+          var hr = header.getBoundingClientRect();
+          if (hr.bottom > 0 && hr.top < 120) h = Math.max(h, hr.bottom);
+        }
         if (!h) h = window.innerWidth <= 767 ? 46 : 52;
-        bar.style.top = h + 'px';
+        bar.style.top = Math.round(h) + 'px';
       };
       place(); window.addEventListener('resize', place);
+      var placeQueued = false;
+      window.addEventListener('scroll', function () {
+        if (placeQueued) return; placeQueued = true;
+        requestAnimationFrame(function () { placeQueued = false; place(); });
+      }, { passive: true });
+      setTimeout(place, 300); setTimeout(place, 1000);
     }
     bar.addEventListener('click', function () { window.location.href = '/info'; });
     bar.addEventListener('touchstart', function () { bar.classList.add('ci-paused'); }, { passive: true });
@@ -213,7 +227,7 @@
         if (half > 0 && speed > 0) track.style.animationDuration = (half / speed) + 's';
       });
     }
-    loadData().then(function (j) {
+    var startLoad = function () { loadData().then(function (j) {
       fillMarquee(j);
       var body = document.getElementById('ci-page-body');
       if (!body) return;
@@ -434,7 +448,10 @@
     }).catch(function () {
       var body = document.getElementById('ci-page-body');
       if (body) body.innerHTML = '<div class="ci-card">加载失败</div>';
-    });
+    }); };
+    if (window.location.pathname === '/info') startLoad();
+    else if (window.requestIdleCallback) requestIdleCallback(startLoad, { timeout: 2500 });
+    else setTimeout(startLoad, 1200);
   }
   try {
     var reg = window.flarum && window.flarum.reg;
