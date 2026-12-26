@@ -236,7 +236,7 @@ class InfoController implements RequestHandlerInterface
         $kw = array_merge($kw, ['住房公积金','物业','维修资金','保障性住房','人才住房','房地产','房屋租赁','装修','房贷']);
         $housingKeep = '/'.implode('|', array_map(fn ($k) => preg_quote($k, '/'), $kw)).'/u';
         $noticeDays = max(1, min(365, (int) $this->get('marquee_notice_days', '30')));
-        $result = $this->cachedJson('feeds12-'.$noticeDays.'-'.sha1($housingKeep), 21600, function () use ($housingKeep, $place, $noticeDays) {
+        $result = $this->cachedJson('feeds13-'.$noticeDays.'-'.sha1($housingKeep), 21600, function () use ($housingKeep, $place, $noticeDays) {
             $defs = [
                 ['source' => '深圳市卫生健康委员会', 'label' => '卫健委', 'url' => 'http://wjw.sz.gov.cn/xxgk/tzgg/',
                     'keep' => '/健康|流感|疫苗|水质|蚊|登革热|积分|护理|游泳|餐饮具|抽检/u', 'drop' => '/考试|送达/u', 'max' => 5],
@@ -283,9 +283,13 @@ class InfoController implements RequestHandlerInterface
                     $placeHit = $place !== '' && str_contains($title, $place);
                     if (!$placeHit && (!preg_match($d['keep'], $title) || preg_match($d['drop'], $title))) continue;
                     $date = '';
-                    if (preg_match('/(20[0-9]{2}-[0-9]{2}-[0-9]{2})/', substr($body, $m[0][1], 1200), $nd)) $date = $nd[1];
+                    // Date usually sits right after the link; search there
+                    // first so long titles don't push it out of the window.
+                    $after = substr($body, $m[0][1] + strlen($m[0][0]), 300);
+                    if (preg_match('/(20[0-9]{2}-[0-9]{2}-[0-9]{2})/', $after, $nd)) $date = $nd[1];
+                    if ($date === '' && preg_match('/(20[0-9]{2}-[0-9]{2}-[0-9]{2})/', substr($body, $m[0][1], 400), $nd)) $date = $nd[1];
                     if ($date === '') $date = $dates[$i] ?? '';
-                    if ($date === '' || !empty($d['max_age'])) {
+                    if ($date === '') {
                         $pb = $this->httpBody($m[1][0], $d['url']);
                         if ($pb && preg_match('/(20[0-9]{2})[-\/]([0-9]{1,2})[-\/]([0-9]{1,2})/', $pb, $pm)) {
                             $date = $pm[1].'-'.str_pad($pm[2], 2, '0', STR_PAD_LEFT).'-'.str_pad($pm[3], 2, '0', STR_PAD_LEFT);
