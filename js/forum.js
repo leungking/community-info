@@ -208,7 +208,7 @@
       var w = j.weather;
       if (w) {
         var c = w.current || {};
-        html += '<div class="ci-card"><h3>' + esc(j.place || '') + '天气</h3>' +
+        html += '<div class="ci-card">' +
           '<div class="ci-big">' + esc(wmo(c.code)) + ' ' + esc(num(c.temp, '℃')) + '</div>' +
           '<div>体感 ' + esc(num(c.feels, '℃')) + ' · 湿度 ' + esc(c.humidity != null ? Math.round(c.humidity) + '%' : '') +
           ' · ' + esc(windDir(c.wind_dir)) + esc(windLevel(c.wind)) +
@@ -232,7 +232,7 @@
         }).join('') + '</div>';
       }
       if (j.air && j.air.pm25 != null) {
-        html += '<div class="ci-card"><h3>空气质量</h3>' +
+        html += '<div class="ci-card">' +
           '<div class="ci-big">PM2.5 ' + Math.round(j.air.pm25) + ' μg/m³ ' + esc(pmLevel(j.air.pm25)) + '</div>' +
           '<div>' + (j.air.pm10 != null ? 'PM10 ' + Math.round(j.air.pm10) + ' μg/m³' : '') +
           (j.air.us_aqi != null ? ' · AQI ' + Math.round(j.air.us_aqi) : '') + '</div>' +
