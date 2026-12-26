@@ -140,8 +140,8 @@
   }
   var CSS = '.ci-bar{position:relative;overflow:hidden;z-index:90}' +
     '.ci-bar.ci-sticky{position:fixed;left:0;right:0;top:52px;z-index:990}' +
-    '.ci-spacer{height:36px}' +
-    '@media (max-width:767px){.ci-bar{height:32px;line-height:32px;font-size:13px}.ci-bar.ci-sticky{top:46px}.ci-spacer{height:32px}}' +
+    '.ci-spacer{height:36px}html.ci-has-bar body{padding-top:36px}body:has(#app.drawerOpen) .ci-bar{display:none}html.ci-has-bar body:has(#app.drawerOpen){padding-top:0}' +
+    '@media (max-width:767px){.ci-bar{height:32px;line-height:32px;font-size:13px}.ci-bar.ci-sticky{top:46px}.ci-spacer{height:32px}html.ci-has-bar body{padding-top:32px}}' +
     '.ci-bar{background:var(--body-bg,#fff);border-bottom:1px solid rgba(128,128,128,.25);font-size:14px;line-height:36px;height:36px;cursor:pointer}' +
     '.ci-bar{display:flex;align-items:stretch}' +
     '.ci-label{flex:0 0 auto;padding:0 12px;font-weight:600;border-right:1px solid rgba(128,128,128,.25);background:var(--body-bg,#fff);z-index:2}' +
@@ -173,14 +173,12 @@
     var placeLabel = attr('infoPlaceName') || '';
     bar.innerHTML = (placeLabel ? '<div class="ci-label">' + esc(placeLabel) + '</div>' : '') +
       '<div class="ci-scroll"><div class="ci-track" id="ci-track"><span class="ci-seg" data-ci-clock></span></div></div>';
-    header.parentNode.insertBefore(bar, header.nextSibling);
+    document.body.appendChild(bar);
     if (bar.classList.contains('ci-sticky')) {
-      var spacer = document.createElement('div');
-      spacer.className = 'ci-spacer'; spacer.id = 'ci-spacer';
-      header.parentNode.insertBefore(spacer, bar.nextSibling);
+      document.documentElement.classList.add('ci-has-bar');
       var place = function () {
         var nav = document.querySelector('.App-navigation');
-        var h = Math.max(header.offsetHeight || 0, (nav && getComputedStyle(nav).display !== 'none') ? nav.offsetHeight : 0);
+        var navH = (nav && getComputedStyle(nav).display !== 'none') ? nav.offsetHeight : 0; var h = window.innerWidth <= 767 ? (navH || 46) : Math.max(header.offsetHeight || 0, navH);
         if (!h) h = window.innerWidth <= 767 ? 46 : 52;
         bar.style.top = h + 'px';
       };
@@ -455,7 +453,7 @@
   } catch (e) { /* never break boot */ }
   function init() {
     injectBar();
-    new MutationObserver(function () { injectBar(); }).observe(document.body, { childList: true, subtree: false });
+    new MutationObserver(function () { injectBar(); }).observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
