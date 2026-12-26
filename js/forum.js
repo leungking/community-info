@@ -201,12 +201,16 @@
     bar.addEventListener('click', function () { window.location.href = '/info'; });
     bar.addEventListener('touchstart', function () { bar.classList.add('ci-paused'); }, { passive: true });
     bar.addEventListener('touchend', function () { setTimeout(function () { bar.classList.remove('ci-paused'); }, 3000); }, { passive: true });
-    function tick() {
-      document.querySelectorAll('[data-ci-clock]').forEach(function (el) { el.textContent = dateText(); });
-    }
     tick();
     if (clockTimer) clearInterval(clockTimer);
     clockTimer = setInterval(tick, 1000);
+    if (window.location.pathname === '/info') startLoad();
+    else if (window.requestIdleCallback) requestIdleCallback(startLoad, { timeout: 2500 });
+    else setTimeout(startLoad, 1200);
+  }
+    function tick() {
+      document.querySelectorAll('[data-ci-clock]').forEach(function (el) { el.textContent = dateText(); });
+    }
     function fillMarquee(j) {
       var track = document.getElementById('ci-track');
       if (!track) return;
@@ -352,106 +356,7 @@
     container.innerHTML = '<div class="ci-wrap">' +
       '<div class="ci-card"><div class="ci-big" data-ci-clock>' + esc(dateText()) + '</div></div>' +
       '<div id="ci-page-body"><div class="ci-card">加载中…</div></div></div>';
-    if (clockTimer) clearInterval(clockTimer);
-    clockTimer = setInterval(function () {
-      document.querySelectorAll('[data-ci-clock]').forEach(function (el) { el.textContent = dateText(); });
-    }, 1000);
-    loadData().then(function (j) {
-      var body = document.getElementById('ci-page-body');
-      if (!body) return;
-      var html = ''; var links0 = j.links || {};
-      var w = j.weather;
-      if (w) {
-        var c = w.current || {};
-        html += '<div class="ci-card">' +
-          '<h3>' + esc(wmo(c.code)) + ' ' + esc(num(c.temp, '℃')) + '</h3>' +
-          '<div>体感 ' + esc(num(c.feels, '℃')) + ' · 湿度 ' + esc(c.humidity != null ? Math.round(c.humidity) + '%' : '') +
-          ' · ' + esc(windDir(c.wind_dir)) + esc(windLevel(c.wind)) +
-          (c.precip > 0 ? ' · 降雨 ' + esc(num(c.precip, 'mm')) : '') + '</div>';
-        var labels = ['今天', '明天'];
-        (w.daily || []).forEach(function (d, i) {
-          html += '<div>' + labels[i] + ' ' + esc(wmo(d.code)) + ' ' + esc(num(d.min, '')) + '~' + esc(num(d.max, '℃')) +
-            (d.rain_prob != null ? ' · 降雨概率 ' + Math.round(d.rain_prob) + '%' : '') +
-            (d.rain_sum > 0 ? ' · 雨量 ' + esc(num(d.rain_sum, 'mm')) : '') +
-            (d.wind_max != null ? ' · 最大风 ' + esc(windLevel(d.wind_max)) : '') + '</div>';
-        });
-        if (clothingAdvice(j)) html += '<div>' + esc(clothingAdvice(j)) + '</div>';
-        if (j.air && j.air.pm25 != null) {
-          html += '<div>PM2.5 ' + Math.round(j.air.pm25) + ' μg/m³ ' + esc(pmLevel(j.air.pm25)) +
-            (j.air.pm10 != null ? ' · PM10 ' + Math.round(j.air.pm10) + ' μg/m³' : '') +
-            (j.air.us_aqi != null ? ' · AQI ' + Math.round(j.air.us_aqi) : '') + '</div>';
-        }
-        html += '<div class="ci-note">数据来源：' + esc(w.source || '') + (w.updated ? ' · 更新：' + esc(String(w.updated).replace('T', ' ')) : '') + '</div>' +
-          (links0.weather ? '<div class="ci-links"><a href="' + esc(links0.weather) + '" target="_blank" rel="noopener">气象预警</a></div>' : '') + '</div>';
-      }
-      var warnings = j.warnings || [];
-      if (warnings.length) {
-        html += '<div class="ci-card"><h3>预警</h3>' + warnings.map(function (w) {
-          var t = '【' + esc(w.kind) + '】' + esc(w.text);
-          return '<div>' + (w.url ? '<a href="' + esc(w.url) + '" target="_blank" rel="noopener">' + t + '</a>' : t) +
-            '<div class="ci-note">' + esc(w.source || '') + (w.time ? ' · ' + esc(w.time) : '') + '</div></div>';
-        }).join('') + '</div>';
-      }
-      if (j.rates && (j.rates.lpr || j.rates.gjj)) {
-        html += '<div class="ci-card"><h3>房贷利率</h3>';
-        if (j.rates.lpr) html += '<div>商业贷款 LPR：1年期 ' + esc(j.rates.lpr.y1) + '% · 5年期以上 ' + esc(j.rates.lpr.y5) + '%（加点以银行为准）</div>' +
-          '<div class="ci-note">数据来源：' + esc(j.rates.lpr.source || '') + (j.rates.lpr.date ? ' · ' + esc(j.rates.lpr.date) : '') + '</div>';
-        if (j.rates.gjj) html += '<div>公积金贷款：首套 5年以下 ' + esc(j.rates.gjj.first_le5) + '% · 5年以上 ' + esc(j.rates.gjj.first_gt5) +
-          '%；二套 5年以下 ' + esc(j.rates.gjj.second_le5) + '% · 5年以上 ' + esc(j.rates.gjj.second_gt5) + '%</div>' +
-          '<div class="ci-note">数据来源：' + esc(j.rates.gjj.source || '') + '</div>';
-        html += '<div class="ci-links"><a href="/mortgage">房贷计算器</a></div></div>';
-      }
-      var eduFeed = null;
-      (j.feeds || []).forEach(function (g) {
-        if (g.label === '教育局') { eduFeed = g; return; }
-        html += '<div class="ci-card"><h3>' + esc(g.source) + '</h3>' + (g.items || []).map(function (it) {
-          return '<div><a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
-            (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>';
-        }).join('') + '</div>';
-      });
-      var notices = j.notices || [];
-      html += '<div class="ci-card"><h3>停水 / 停电 / 燃气 / 预警</h3>';
-      if (notices.length) {
-        html += notices.map(function (n) {
-          var t = '【' + esc(n.type) + '】' + esc(n.title) + (n.expire ? '（至 ' + esc(n.expire) + '）' : '');
-          return '<div>' + (n.url ? '<a href="' + esc(n.url) + '" target="_blank" rel="noopener">' + t + '</a>' : t) + '</div>';
-        }).join('');
-      } else {
-        html += '<div>暂无</div>';
-      }
-      var links = j.links || {};
-      html += '<div class="ci-links">' +
-        (links.water ? '<a href="' + esc(links.water) + '" target="_blank" rel="noopener">停水查询</a>' : '') +
-        (links.power ? '<a href="' + esc(links.power) + '" target="_blank" rel="noopener">停电查询</a>' : '') +
-        (links.gas ? '<a href="' + esc(links.gas) + '" target="_blank" rel="noopener">停气查询</a>' : '') +
-        '</div></div>';
-      html += '<div class="ci-card"><h3>出行</h3>' +
-        '<div class="ci-links">' +
-        (links.traffic ? '<a href="' + esc(links.traffic) + '" target="_blank" rel="noopener">深圳交警</a>' : '') +
-        (links.metro ? '<a href="' + esc(links.metro) + '" target="_blank" rel="noopener">深圳地铁</a>' : '') +
-        (links.bus_group ? '<a href="' + esc(links.bus_group) + '" target="_blank" rel="noopener">深圳巴士集团</a>' : '') +
-        (links.east_bus ? '<a href="' + esc(links.east_bus) + '" target="_blank" rel="noopener">东部公交</a>' : '') +
-        (links.west_bus ? '<a href="' + esc(links.west_bus) + '" target="_blank" rel="noopener">西部公汽</a>' : '') +
-        (links.airport ? '<a href="' + esc(links.airport) + '" target="_blank" rel="noopener">深圳机场</a>' : '') +
-        (links.railway ? '<a href="' + esc(links.railway) + '" target="_blank" rel="noopener">铁路12306</a>' : '') +
-        '</div></div>';
-      html += '<div class="ci-card"><h3>教育</h3>' +
-        (eduFeed ? (eduFeed.items || []).map(function (it) {
-          return '<div><a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
-            (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>';
-        }).join('') : '') +
-        '<div class="ci-links">' +
-        (links.education ? '<a href="' + esc(links.education) + '" target="_blank" rel="noopener">宝安教育</a>' : '') +
-        (!eduFeed && links.education_bureau ? '<a href="' + esc(links.education_bureau) + '" target="_blank" rel="noopener">深圳教育局</a>' : '') +
-        '</div></div>';
-      body.innerHTML = html;
-    }).catch(function () {
-      var body = document.getElementById('ci-page-body');
-      if (body) body.innerHTML = '<div class="ci-card">加载失败</div>';
-    }); };
-    if (window.location.pathname === '/info') startLoad();
-    else if (window.requestIdleCallback) requestIdleCallback(startLoad, { timeout: 2500 });
-    else setTimeout(startLoad, 1200);
+    startLoad();
   }
   try {
     var reg = window.flarum && window.flarum.reg;
