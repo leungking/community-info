@@ -155,12 +155,7 @@
     '.ci-card h3{margin:0 0 10px}.ci-note{opacity:.75;font-size:13px}' +
     '.ci-links a{display:inline-block;margin:4px 8px 4px 0;padding:8px 14px;border:1px solid rgba(128,128,128,.4);border-radius:999px}' +
     '.LogInModal .Modal-header h3,.SignUpModal .Modal-header h3,.ForgotPasswordModal .Modal-header h3{position:static !important;inset:auto !important;margin:0 !important;width:auto !important;height:auto !important;color:#fff !important;line-height:1.4 !important}' +
-    '.ci-big{font-size:20px;font-weight:600}.ci-pm{font-size:16px;font-weight:700}' +
-    '.ci-edu-hit{background:rgba(15,118,110,.14);border-left:4px solid #0f766e;padding:4px 8px;border-radius:6px}' +
-    '.ci-edu-badge{background:#0f766e;color:#fff;border-radius:4px;padding:0 6px;font-size:12px;margin-left:6px}' +
-    '.ci-sub{margin-top:10px;border-top:1px solid rgba(128,128,128,.25);padding-top:10px}' +
-    '.ci-sub button{border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;border-radius:6px;padding:3px 10px;cursor:pointer}' +
-    '.ci-sub input,.ci-sub select{border:1px solid rgba(128,128,128,.4);border-radius:6px;padding:3px 8px;background:transparent;color:inherit;margin:2px}';
+    '.ci-big{font-size:20px;font-weight:600}.ci-pm{font-size:16px;font-weight:700}';
   function ensureCss() {
     if (document.getElementById('ci-css')) return;
     var s = document.createElement('style'); s.id = 'ci-css'; s.textContent = CSS; document.head.appendChild(s);
@@ -326,9 +321,8 @@
       eduItems.sort(function (a, b) { return String(b.it.date || '').localeCompare(String(a.it.date || '')); });
       html += '<div class="ci-card"><h3>教育</h3>' +
         eduItems.map(function (x) { var it = x.it;
-          return '<div data-ci-edu-title="' + esc(it.title) + '">【' + x.lb + '】<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
+          return '<div>【' + x.lb + '】<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
             (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>'; }).join('') +
-        '<div class="ci-sub" id="ci-edu-sub"></div>' +
         '<div class="ci-links">' +
         (links.education ? '<a href="' + esc(links.education) + '" target="_blank" rel="noopener">深圳市宝安区教育局</a>' : '') +
         (!feeds['教育局'] && links.education_bureau ? '<a href="' + esc(links.education_bureau) + '" target="_blank" rel="noopener">深圳市教育局</a>' : '') +
@@ -340,7 +334,7 @@
       travelItems.sort(function (a, b) { return String(b.it.date || '').localeCompare(String(a.it.date || '')); });
       html += '<div class="ci-card"><h3>出行</h3>' +
         travelItems.map(function (x) { var it = x.it;
-          return '<div data-ci-edu-title="' + esc(it.title) + '">【' + x.lb + '】<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
+          return '<div>【' + x.lb + '】<a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a>' +
             (it.date ? ' <span class="ci-note">' + esc(it.date) + '</span>' : '') + '</div>'; }).join('') +
         '<div class="ci-links">' +
         (links.traffic ? '<a href="' + esc(links.traffic) + '" target="_blank" rel="noopener">深圳市公安局交通警察局</a>' : '') +
@@ -352,84 +346,7 @@
         (links.railway ? '<a href="' + esc(links.railway) + '" target="_blank" rel="noopener">中国铁路客户服务中心12306</a>' : '') +
         '</div></div>';
       body.innerHTML = html;
-      initEduSub();
     }).catch(function () { fillMarquee(null); });
-  }
-
-  function csrf() { return (payload().session || {}).csrfToken || ''; }
-  function loggedIn() { var p = payload(); return !!(p.session && p.session.userId); }
-  var eduSubData = null;
-  function eduApi(method, path, body) {
-    var opts = { method: method, headers: {}, credentials: 'same-origin' };
-    if (method !== 'GET') {
-      opts.headers['Content-Type'] = 'application/json';
-      opts.headers['X-CSRF-Token'] = csrf();
-      opts.body = JSON.stringify(body || {});
-    }
-    return fetch(path, opts).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) {
-        if (!r.ok) throw new Error((j.errors && j.errors[0] && j.errors[0].detail) || ('请求失败（' + r.status + '）'));
-        return j.data || {};
-      });
-    });
-  }
-  function renderEduSub() {
-    var box = document.getElementById('ci-edu-sub');
-    if (!box || !eduSubData) return;
-    if (eduSubData.enabled === false) { box.innerHTML = ''; return; }
-    if (!eduSubData.logged_in) {
-      box.innerHTML = '<button type="button" disabled>订阅学位提醒</button> <span class="ci-note">登录后订阅</span>';
-      return;
-    }
-    var stages = eduSubData.stages || ['全部', '幼儿园', '小学', '初中', '高中', '大学'];
-    var html = '<div><strong>学位提醒订阅</strong></div>' +
-      '<div><input id="ci-edu-keyword" maxlength="100" placeholder="关键词，如学位/入学/学校名">' +
-      '<select id="ci-edu-stage">' + stages.map(function (st) { return '<option>' + esc(st) + '</option>'; }).join('') + '</select>' +
-      '<button type="button" id="ci-edu-add">订阅</button></div>';
-    var subs = eduSubData.subscriptions || [];
-    if (subs.length) {
-      html += subs.map(function (sub) {
-        return '<div>' + esc(sub.stage) + (sub.keyword ? ' · ' + esc(sub.keyword) : '') +
-          ' <button type="button" class="ci-edu-del" data-id="' + sub.id + '">退订</button></div>';
-      }).join('');
-    }
-    var matches = eduSubData.matches || [];
-    if (matches.length) {
-      html += '<div><strong>订阅提醒（' + matches.length + '）</strong></div>' + matches.map(function (m) {
-        return '<div class="ci-edu-hit"><a href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.title) + '</a>' +
-          (m.date ? ' <span class="ci-note">' + esc(m.date) + '</span>' : '') + '</div>';
-      }).join('');
-      var titles = {};
-      matches.forEach(function (m) { titles[m.title] = true; });
-      document.querySelectorAll('[data-ci-edu-title]').forEach(function (el) {
-        if (titles[el.getAttribute('data-ci-edu-title')] && !el.classList.contains('ci-edu-hit')) {
-          el.classList.add('ci-edu-hit');
-          el.insertAdjacentHTML('beforeend', '<span class="ci-edu-badge">订阅提醒</span>');
-        }
-      });
-    }
-    box.innerHTML = html;
-    var add = document.getElementById('ci-edu-add');
-    if (add) add.addEventListener('click', function () {
-      var keyword = (document.getElementById('ci-edu-keyword') || {}).value || '';
-      var stage = (document.getElementById('ci-edu-stage') || {}).value || '全部';
-      eduApi('POST', '/api/hooey/education-subscriptions', { keyword: keyword.trim(), stage: stage })
-        .then(function (d) { eduSubData = d; renderEduSub(); })
-        .catch(function (e) { window.alert(e.message); });
-    });
-    box.querySelectorAll('.ci-edu-del').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        eduApi('POST', '/api/hooey/education-subscriptions/' + btn.dataset.id + '/delete', {})
-          .then(function (d) { eduSubData = d; renderEduSub(); })
-          .catch(function (e) { window.alert(e.message); });
-      });
-    });
-  }
-  function initEduSub() {
-    if (!document.getElementById('ci-edu-sub')) return;
-    eduApi('GET', '/api/hooey/education-subscriptions')
-      .then(function (d) { eduSubData = d; renderEduSub(); })
-      .catch(function () { /* subscription is optional; info page stays */ });
   }
   function renderPage(container) {
     if (!container || container.dataset.ciDone) return;

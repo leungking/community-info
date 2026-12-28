@@ -4,7 +4,7 @@
       "Hooey\\CommunityInfo\\": "src/"
     }
   },
-  "description": "Community info ticker: date/lunar/Beijing time, local weather and air quality, mortgage rates, official notices and utility notices in a top marquee, with a full info page and education reminder subscriptions.",
+  "description": "Community info ticker: date/lunar/Beijing time, local weather and air quality, mortgage rates, official notices and utility notices in a top marquee, with a full info page.",
   "extra": {
     "flarum-extension": {
       "icon": {
@@ -22,5 +22,5 @@
     "php": "^8.3"
   },
   "type": "flarum-extension",
-  "version": "1.2.33"
+  "version": "1.2.34"
 }

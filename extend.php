@@ -1,15 +1,11 @@
 <?php
 use Flarum\Extend;
 use Hooey\CommunityInfo\Controller\InfoController;
-use Hooey\CommunityInfo\Controller\EducationSubscriptionController;
 return [
     (new Extend\Frontend('forum'))->js(__DIR__.'/js/forum.js')->route('/info', 'hooey.info'),
     (new Extend\Frontend('admin'))->js(__DIR__.'/js/admin.js')->css(__DIR__.'/less/admin.less'),
     (new Extend\Routes('api'))
-        ->get('/hooey/info', 'hooey.info.data', InfoController::class)
-        ->get('/hooey/education-subscriptions', 'hooey.education-subscriptions', EducationSubscriptionController::class)
-        ->post('/hooey/education-subscriptions', 'hooey.education-subscriptions.store', EducationSubscriptionController::class)
-        ->post('/hooey/education-subscriptions/{id}/delete', 'hooey.education-subscriptions.delete', EducationSubscriptionController::class),
+        ->get('/hooey/info', 'hooey.info.data', InfoController::class),
     (new Extend\Settings())
         ->default('leungking-community-info.marquee_enabled', '1')
         ->default('leungking-community-info.marquee_sticky', '1')
@@ -20,7 +16,6 @@ return [
         ->default('leungking-community-info.rates_enabled', '1')
         ->default('leungking-community-info.feeds_enabled', '1')
         ->default('leungking-community-info.clothing_enabled', '1')
-        ->default('leungking-community-info.education_subscribe_enabled', '1')
         ->default('leungking-community-info.clothing_thresholds', '0,5,10,15,20,25,28')
         ->default('leungking-community-info.speed', '60')
         ->default('leungking-community-info.marquee_notice_days', '30')

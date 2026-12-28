@@ -41,7 +41,6 @@
       .registerSetting(S('rates_enabled', 'bool', '自动·开启房贷利率', 'LPR + 公积金贷款利率，自动更新。'))
       .registerSetting(S('feeds_enabled', 'bool', '自动·开启官方通知', '卫健委/住建局（地点相关+通用关键词）/公积金/医保局/人社局/教育局（入学招生）/巴士集团/机场最新通知，按上方天数进跑马灯。'))
       .registerSetting(S('clothing_enabled', 'bool', '自动·开启穿衣建议', '按室外体感温度分档，跑马灯与便民页天气卡显示。'))
-      .registerSetting(S('education_subscribe_enabled', 'bool', '自动·开启学位提醒订阅', '教育卡可订阅关键词/学段，匹配教育通知时在便民页高亮提醒，可退订。'))
       .registerSetting(S('cache_minutes', 'number', '自动·天气缓存（分钟）', '默认 30。'));
   });
 })();
