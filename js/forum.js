@@ -169,10 +169,10 @@
     if (!header || !header.parentNode) return;
     ensureCss();
     var bar = document.createElement('div');
-    bar.id = 'ci-bar'; bar.className = 'ci-bar' + (String(attr('infoMarqueeSticky')) === '0' ? '' : ' ci-sticky'); bar.title = '便民信息';
+    bar.id = 'ci-bar'; bar.className = 'ci-bar' + (String(attr('infoMarqueeSticky')) === '0' ? '' : ' ci-sticky');
     var placeLabel = attr('infoPlaceName') || '';
-    bar.innerHTML = (placeLabel ? '<div class="ci-label">' + esc(placeLabel) + '</div>' : '') +
-      '<div class="ci-scroll"><div class="ci-track" id="ci-track"><span class="ci-seg" data-ci-clock></span></div></div>';
+    bar.innerHTML = (placeLabel ? '<div class="ci-label" title="首页">' + esc(placeLabel) + '</div>' : '') +
+      '<div class="ci-scroll" title="便民信息"><div class="ci-track" id="ci-track"><span class="ci-seg" data-ci-clock></span></div></div>';
     document.body.appendChild(bar);
     if (bar.classList.contains('ci-sticky')) {
       document.documentElement.classList.add('ci-has-bar');
@@ -198,7 +198,7 @@
       }, { passive: true });
       setTimeout(place, 300); setTimeout(place, 1000);
     }
-    bar.addEventListener('click', function () { window.location.href = '/info'; });
+    bar.addEventListener('click', function (e) { window.location.href = (e.target.closest && e.target.closest('.ci-label')) ? '/' : '/info'; });
     bar.addEventListener('touchstart', function () { bar.classList.add('ci-paused'); }, { passive: true });
     bar.addEventListener('touchend', function () { setTimeout(function () { bar.classList.remove('ci-paused'); }, 3000); }, { passive: true });
     tick();
