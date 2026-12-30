@@ -56,6 +56,7 @@
     return parts;
   }
   function pad(n) { return String(n).padStart(2, '0'); }
+  function timeText() { var p = beijingParts(); return pad(+p.hour % 24) + ':' + pad(+p.minute) + ':' + pad(+p.second); }
   function dateText() {
     var p = beijingParts();
     var wd = { Mon: '星期一', Tue: '星期二', Wed: '星期三', Thu: '星期四', Fri: '星期五', Sat: '星期六', Sun: '星期日' }[p.weekday] || '';
@@ -144,7 +145,7 @@
     '@media (max-width:767px){.ci-bar{height:32px;line-height:32px;font-size:13px}.ci-bar.ci-sticky{top:46px}html.ci-has-bar .App{padding-top:calc(var(--header-height-phone) + 32px)}html.ci-has-bar .App.drawerOpen{padding-top:var(--header-height-phone)}}' +
     '.ci-bar{background:var(--body-bg,#fff);border-bottom:1px solid rgba(128,128,128,.25);font-size:14px;line-height:36px;height:36px;cursor:pointer}' +
     '.ci-bar{display:flex;align-items:stretch}' +
-    '.ci-label{flex:0 0 auto;padding:0 12px;font-weight:600;border-right:1px solid rgba(128,128,128,.25);background:var(--body-bg,#fff);z-index:2}' +
+    '.ci-label{flex:0 0 auto;padding:0 12px;font-weight:600;border-right:1px solid rgba(128,128,128,.25);background:var(--body-bg,#fff);z-index:2;white-space:nowrap}.ci-label-time{font-weight:400;font-variant-numeric:tabular-nums}' +
     '.ci-scroll{flex:1 1 auto;overflow:hidden;position:relative}' +
     '.ci-track{display:inline-block;white-space:nowrap;will-change:transform;animation:ci-scroll 60s linear infinite}' +
     '.ci-bar:hover .ci-track,.ci-bar.ci-paused .ci-track{animation-play-state:paused}' +
@@ -171,7 +172,7 @@
     var bar = document.createElement('div');
     bar.id = 'ci-bar'; bar.className = 'ci-bar' + (String(attr('infoMarqueeSticky')) === '0' ? '' : ' ci-sticky');
     var placeLabel = attr('infoPlaceName') || '';
-    bar.innerHTML = (placeLabel ? '<div class="ci-label" title="首页">' + esc(placeLabel) + '</div>' : '') +
+    bar.innerHTML = (placeLabel ? '<div class="ci-label" title="首页">' + esc(placeLabel) + ' <span class="ci-label-time" data-ci-time></span></div>' : '') +
       '<div class="ci-scroll" title="便民信息"><div class="ci-track" id="ci-track"><span class="ci-seg" data-ci-clock></span></div></div>';
     document.body.appendChild(bar);
     if (bar.classList.contains('ci-sticky')) {
@@ -210,6 +211,7 @@
   }
     function tick() {
       document.querySelectorAll('[data-ci-clock]').forEach(function (el) { el.textContent = dateText(); });
+      document.querySelectorAll('[data-ci-time]').forEach(function (el) { el.textContent = timeText(); });
     }
     function fillMarquee(j) {
       var track = document.getElementById('ci-track');
